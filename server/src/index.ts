@@ -1,98 +1,48 @@
 // Servidor HTTP + Socket.IO. Em produção também serve os arquivos do cliente (client/dist).
-import { createReadStream, existsSync, statSync } from "node:fs";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, extname, join, normalize, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createServer } from "node:http";
 import { Server } from "socket.io";
-import { SERVER_PORT, SQUARE_RADIUS, SQUARE_TREE_CLEARANCE, TICK_RATE } from "@jogo/shared/constants";
+import { SERVER_PORT, TICK_RATE } from "@jogo/shared/constants";
 import { FISH_EATING_ANIMALS, type ClientToServerEvents, type ReactionId, type ServerToClientEvents } from "@jogo/shared/protocol";
-import { Room } from "./Room.js";
-import { generateAnimals } from "./Animals.js";
+import { Fred } from "./bot/Fred.js";
 import { KartRace } from "./KartRace.js";
-import { KartTrack } from "./KartTrack.js";
-import { ClothingShop } from "./ClothingShop.js";
 import { Forest } from "./Forest.js";
-import { LumberMill } from "./LumberMill.js";
-import { Merchant, MERCHANT_CLEAR_RADIUS } from "./Merchant.js";
-import { ShootingBooth } from "./ShootingBooth.js";
 import { ShootingGallery, type ShootingUpdate } from "./ShootingGallery.js";
-import { generateSquare } from "./Square.js";
-import { ToolShop } from "./ToolShop.js";
-import { generateTrees } from "./Trees.js";
+import { serveStatic } from "./static.js";
 import { parseBuyOutfit, parseBuyTool, parseChopTree, parseKartBump, parseSellWood, parseFeedAnimal, parseJoin, parseShootingShot, parseState, parseTrade, RateLimiter } from "./validation.js";
+import { generateWorld } from "./World.js";
 
 const port = Number(process.env.PORT) || SERVER_PORT;
-const clientDist = normalize(join(dirname(fileURLToPath(import.meta.url)), "../../client/dist"));
-
-const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".wasm": "application/wasm",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-};
-
-/** Serve o cliente já compilado (só existe depois de `npm run build`). */
-function serveStatic(req: IncomingMessage, res: ServerResponse): void {
-  let urlPath = "/";
-  try {
-    urlPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
-  } catch {
-    res.writeHead(400).end();
-    return;
-  }
-  let file = normalize(join(clientDist, urlPath));
-  if (!existsSync(clientDist) || (file !== clientDist && !file.startsWith(clientDist + sep))) {
-    res.writeHead(404).end("Não encontrado");
-    return;
-  }
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(clientDist, "index.html");
-  res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream" });
-  createReadStream(file).pipe(res);
-}
-
 const httpServer = createServer(serveStatic);
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: { origin: true },
 });
-const animals = generateAnimals();
-// A praça é gerada antes das árvores para que elas não nasçam em cima dela.
-const square = generateSquare();
-const room = new Room(square.position);
-const merchant = new Merchant(square);
-const shootingBooth = new ShootingBooth(square);
+// O mapa inteiro é sorteado uma vez, ao iniciar (`World.ts`).
+const world = generateWorld();
+const { animals, square, room, merchant, shootingBooth, clothingShop, toolShop, lumberMill, kartTrack, trees, grass, bushes } = world;
 const shootingGallery = new ShootingGallery(shootingBooth, room);
-const clothingShop = new ClothingShop(square, room);
-// A última a escolher lugar: fica no lado mais livre, longe das outras barracas.
-const toolShop = new ToolShop(square, [merchant.position, shootingBooth.position, clothingShop.position], room);
-const lumberMill = new LumberMill(
-  square,
-  [merchant.position, shootingBooth.position, clothingShop.position, toolShop.position],
-  room,
-);
-// A pista contorna a praça e todas as barracas; a do Vitinho fica do lado de fora dela.
-const kartTrack = new KartTrack(square);
+const forest = new Forest(trees, room);
 const kartRace = new KartRace(kartTrack, room, {
   broadcast: (msg) => io.to("game").emit("kartRace", msg),
   money: (id, amount) => io.to(id).emit("money", { amount }),
 });
-const trees = generateTrees([
-  ...kartTrack.clearAreas(),
-  { x: square.position.x, z: square.position.z, radius: SQUARE_RADIUS + SQUARE_TREE_CLEARANCE },
-  { x: merchant.position.x, z: merchant.position.z, radius: MERCHANT_CLEAR_RADIUS },
-  shootingBooth.clearArea(),
-  clothingShop.clearArea(),
-  toolShop.clearArea(),
-  lumberMill.clearArea(),
-]);
-const forest = new Forest(trees, room);
+const fred = new Fred(room, world.fredNav, {
+  joined: (player) => {
+    io.to("game").emit("playerJoined", { player });
+    io.emit("lobby", lobbyMessage());
+  },
+  left: (id) => {
+    io.to("game").emit("playerLeft", { id });
+    io.emit("lobby", lobbyMessage());
+  },
+  reaction: (playerId, reactionId) => io.to("game").emit("reaction", { playerId, reactionId }),
+});
+/** Rodando do código-fonte (tsx, em desenvolvimento): o build de produção é um .js empacotado. */
+const isDev = import.meta.url.endsWith(".ts");
 console.log(
   `[servidor] praça gerada em (${square.position.x.toFixed(0)}, ${square.position.z.toFixed(0)}): ` +
     `${square.benches.length} bancos, ${square.fountain.fish.length} peixes`,
 );
-console.log(`[servidor] ${trees.length} árvores geradas`);
+console.log(`[servidor] ${trees.length} árvores e ${bushes.length} arbustos gerados`);
 console.log(`[servidor] ${animals.length} animais gerados (${animals.filter(a => a.type === "dog").length} cão, ${animals.filter(a => a.type === "cat").length} gato, ${animals.filter(a => a.type === "horse").length} cavalo)`);
 
 function lobbyMessage() {
@@ -140,6 +90,8 @@ io.on("connection", (socket) => {
       players: room.snapshots(),
       animals: animals.map((a) => a.toData()),
       trees: forest.snapshot(),
+      grass,
+      bushes,
       square,
       merchant: merchant.toData(),
       shootingBooth: shootingBooth.toData(),
@@ -152,6 +104,7 @@ io.on("connection", (socket) => {
     socket.to("game").emit("playerJoined", { player: result.player });
     io.emit("lobby", lobbyMessage());
     console.log(`[sala] + ${result.player.name} entrou (${room.playerCount} na sala)`);
+    fred.humanJoined();
   });
 
   socket.on("state", (raw: unknown) => {
@@ -163,7 +116,9 @@ io.on("connection", (socket) => {
   socket.on("punch", () => {
     if (!room.has(socket.id) || !punchLimiter.allow()) return;
     const hit = room.punch(socket.id);
-    if (hit) io.to("game").emit("hit", hit);
+    if (!hit) return;
+    io.to("game").emit("hit", hit);
+    fred.onHit(hit);
   });
 
   socket.on("reaction", (raw: unknown) => {
@@ -273,8 +228,18 @@ io.on("connection", (socket) => {
     if (!room.has(socket.id) || !bumpLimiter.allow()) return;
     const msg = parseKartBump(raw);
     const hit = msg && kartRace.bump(socket.id, msg.targetId);
-    if (hit) io.to("game").emit("hit", hit);
+    if (!hit) return;
+    io.to("game").emit("hit", hit);
+    fred.onHit(hit);
   });
+
+  if (isDev) {
+    socket.on("debugFred", (raw: unknown) => {
+      if (typeof raw === "object" && raw !== null && "enabled" in raw && typeof raw.enabled === "boolean") {
+        fred.setEnabled(raw.enabled);
+      }
+    });
+  }
 
   socket.on("disconnect", () => {
     kartRace.leave(socket.id);
@@ -288,6 +253,7 @@ io.on("connection", (socket) => {
     io.to("game").emit("playerLeft", { id: socket.id });
     io.emit("lobby", lobbyMessage());
     console.log(`[sala] - ${left.name} saiu (${room.playerCount} na sala)`);
+    fred.humanLeft();
   });
 });
 
@@ -297,6 +263,7 @@ setInterval(() => {
     agent.update(TICK_DT, agent.followingId ? room.positionOf(agent.followingId) : null);
   }
   kartRace.update();
+  fred.update(TICK_DT);
   if (room.playerCount === 0) return;
   io.to("game").emit("snapshot", {
     players: room.snapshots(),

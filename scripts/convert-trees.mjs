@@ -4,27 +4,11 @@
 //
 // Cada modelo vira um nó do GLB chamado `<tipo>_<variação>` (ex.: `oak_0`) ou `stump`, com a
 // base do tronco na origem e em metros. A altura e o raio do tronco vão em `extras` (o cliente
-// lê como `userData`) para os colisores. As normais saem do arquivo (o cliente usa flatShading),
-// o que deixa os vértices compartilháveis e o arquivo bem menor. Os materiais são únicos por nome.
-import { readFileSync, writeFileSync } from "node:fs";
+// lê como `userData`) para os colisores. A leitura do FBX fica em `lib/fbx.mjs`.
 import { join } from "node:path";
 import * as THREE from "three";
-import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
-import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createMaterialCache, loadMesh as loadFbx, round, writeGlb } from "./lib/fbx.mjs";
 
-/** O GLTFExporter (binário) usa o FileReader do navegador; o Node só tem o Blob. */
-globalThis.FileReader = class {
-  readAsArrayBuffer(blob) {
-    void blob.arrayBuffer().then((result) => {
-      this.result = result;
-      this.onloadend?.();
-    });
-  }
-};
-
-/** Metros por unidade do pacote (o CommonTree_1 fica com ~4 m). */
-const METERS_PER_UNIT = 0.016;
 /** Tipo do jogo (TREE_TYPES) → prefixo do arquivo; 5 variações de cada (TREE_VARIANTS). */
 const TYPES = { oak: "CommonTree", pine: "PineTree", birch: "BirchTree" };
 const VARIANTS = 5;
@@ -38,62 +22,8 @@ if (!inputDir) {
 }
 const output = join(import.meta.dirname, "..", "client", "src", "assets", "trees", "trees.glb");
 
-/** Alguns arquivos repetem o material com sufixo do Blender (`White.001`). */
-const baseName = (name) => name.replace(/\.\d+$/, "");
-
-const materials = new Map();
-function material(source) {
-  const name = baseName(source.name);
-  let m = materials.get(name);
-  if (!m) {
-    // O Blender grava a cor do FBX já linear, mas o FBXLoader a trata como sRGB e converte de
-    // novo (fica quase preta): desfaz essa conversão.
-    const raw = source.color.clone().convertLinearToSRGB();
-    const color = new THREE.Color().setRGB(raw.r, raw.g, raw.b, THREE.LinearSRGBColorSpace);
-    m = new THREE.MeshStandardMaterial({ name, color, roughness: 0.9 });
-    materials.set(name, m);
-  }
-  return m;
-}
-
-/** Junta os triângulos por material: um grupo (um draw call) por material, não dezenas. */
-function groupByMaterial(geo, sourceMaterials) {
-  const groups = geo.groups.length ? geo.groups : [{ start: 0, count: geo.index.count, materialIndex: 0 }];
-  const byName = new Map();
-  for (const g of groups) {
-    const mat = material(sourceMaterials[g.materialIndex]);
-    const list = byName.get(mat) ?? [];
-    for (let i = g.start; i < g.start + g.count; i++) list.push(geo.index.getX(i));
-    byName.set(mat, list);
-  }
-  const index = [];
-  const mats = [];
-  geo.clearGroups();
-  for (const [mat, list] of byName) {
-    geo.addGroup(index.length, list.length, mats.length);
-    index.push(...list);
-    mats.push(mat);
-  }
-  geo.setIndex(index);
-  return mats;
-}
-
-/** Lê um FBX e devolve um único Mesh em metros, com a geometria já transformada. */
-function loadMesh(file) {
-  const buf = readFileSync(join(inputDir, file));
-  const fbx = new FBXLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "");
-  fbx.scale.setScalar(METERS_PER_UNIT);
-  fbx.updateMatrixWorld(true);
-  const meshes = [];
-  fbx.traverse((o) => o.isMesh && meshes.push(o));
-  if (meshes.length !== 1) throw new Error(`${file}: esperava 1 mesh, achei ${meshes.length}`);
-  const src = meshes[0];
-  let geo = src.geometry.clone().applyMatrix4(src.matrixWorld);
-  for (const name of Object.keys(geo.attributes)) if (name !== "position") geo.deleteAttribute(name);
-  geo = mergeVertices(geo);
-  const mats = groupByMaterial(geo, Array.isArray(src.material) ? src.material : [src.material]);
-  return new THREE.Mesh(geo, mats);
-}
+const material = createMaterialCache();
+const loadMesh = (file) => loadFbx(inputDir, file, material);
 
 /**
  * Centro (XZ) e raio do tronco, medidos nos vértices da casca numa faixa de altura (fração da
@@ -136,8 +66,6 @@ function place(mesh, name, band) {
   return mesh;
 }
 
-const round = (n) => Math.round(n * 1000) / 1000;
-
 const root = new THREE.Group();
 root.name = "Trees";
 for (const [type, prefix] of Object.entries(TYPES)) {
@@ -152,6 +80,5 @@ const stump = place(loadMesh("TreeStump.fbx"), "stump", [0.25, 0.4]);
 root.add(stump);
 console.log(`stump: altura ${stump.userData.height} m, raio ${stump.userData.trunkRadius} m`);
 
-const glb = await new GLTFExporter().parseAsync(root, { binary: true });
-writeFileSync(output, Buffer.from(glb));
-console.log(`trees.glb: ${(glb.byteLength / 1024).toFixed(0)} KB`);
+const bytes = await writeGlb(root, output);
+console.log(`trees.glb: ${(bytes / 1024).toFixed(0)} KB`);

@@ -253,7 +253,7 @@ export class Game {
     // 2) Remotos, animais, peixes e física em passo fixo
     this.remotes.update(time, dt);
     this.animalsManager.update(dt);
-    this.scenery.update(dt);
+    this.scenery.update(dt, this.local.renderPosition);
     this.accumulator += dt;
     let steps = 0;
     while (this.accumulator >= FIXED_DT && steps < MAX_STEPS_PER_FRAME) {

@@ -25,6 +25,8 @@ const EDGE_MARGIN = 3;
 const TREE_CLEARANCE = KART_HALF_WIDTH + 5;
 /** Raio (m) em volta da barraca onde não nascem árvores. */
 const STALL_CLEAR_RADIUS = 5;
+/** Raio sem grama em volta de cada ponto do meio da pista: a metade da largura e as muretas. */
+const GRASS_CLEARANCE = KART_HALF_WIDTH + 1.2;
 
 export class KartTrack {
   readonly center: Vec3;
@@ -67,6 +69,12 @@ export class KartTrack {
   /** Áreas (centro e raio) onde não podem nascer árvores: ao longo da pista e a barraca. */
   clearAreas(): { x: number; z: number; radius: number }[] {
     const along = this.path.points.filter((_, i) => i % 4 === 0).map((p) => ({ ...p, radius: TREE_CLEARANCE }));
+    return [...along, { x: this.counter.x, z: this.counter.z, radius: STALL_CLEAR_RADIUS }];
+  }
+
+  /** Onde não nasce grama: o asfalto e as muretas (bem mais justo que o das árvores) e a barraca. */
+  grassClearAreas(): { x: number; z: number; radius: number }[] {
+    const along = this.path.points.filter((_, i) => i % 2 === 0).map((p) => ({ ...p, radius: GRASS_CLEARANCE }));
     return [...along, { x: this.counter.x, z: this.counter.z, radius: STALL_CLEAR_RADIUS }];
   }
 

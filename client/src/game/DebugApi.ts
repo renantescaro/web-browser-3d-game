@@ -28,6 +28,8 @@ export interface DebugApi {
   /** Gira a câmera para olhar um ponto (assim "W" anda até ele). */
   lookAt: (x: number, z: number) => void;
   trees: () => { id: string; type: string; x: number; z: number; scale: number; chopped: boolean }[];
+  grass: () => { tufts: number };
+  bushes: () => { type: string; x: number; z: number }[];
   square: () => SquareDebugInfo | null;
   /** `label` é o rótulo atual do botão de Ação (de qualquer sistema). */
   fishing: () => FishingDebugInfo & { label: string };
@@ -82,6 +84,8 @@ export function createDebugApi(g: DebugSources): DebugApi {
       g.camera.yaw = Math.atan2(x - p.x, z - p.z);
     },
     trees: () => g.scenery.trees.debugInfo(),
+    grass: () => g.scenery.grass.debugInfo(),
+    bushes: () => g.scenery.bushes.debugInfo(),
     square: () => g.scenery.square.debugInfo(),
     fishing: () => ({ ...g.interactions.fishing.debugInfo(), label: g.interactions.label }),
     animals: () => g.animals.debugInfo(),

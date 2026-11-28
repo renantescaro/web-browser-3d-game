@@ -62,15 +62,7 @@ export class World {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.scene.add(ground);
-
-    // Grade sutil para dar noção de movimento num chão liso.
-    const grid = new THREE.GridHelper(WORLD_SIZE, WORLD_SIZE / 2, 0x5a8548, 0x67944f);
-    grid.position.y = 0.01;
-    this.scene.add(grid);
-
-    this.disposables.push(geometry, material, grid.geometry);
-    const gridMaterial = grid.material;
-    this.disposables.push(...(Array.isArray(gridMaterial) ? gridMaterial : [gridMaterial]));
+    this.disposables.push(geometry, material);
   }
 
   /** Faz a área de sombra acompanhar o jogador. */

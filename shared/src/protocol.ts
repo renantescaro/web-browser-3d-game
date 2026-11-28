@@ -357,11 +357,45 @@ export interface LobbyMessage {
   playerCount: number;
 }
 
+/** Tipos de arbusto e planta (`bushes.glb`); as variações de cada um estão em `BUSH_VARIANTS`. */
+export const BUSH_TYPES = ["bush", "berries", "flowers", "plant"] as const;
+export type BushType = (typeof BUSH_TYPES)[number];
+
+/** Arbusto ou planta: decorativo e sem colisão, sorteado pelo servidor ao iniciar. */
+export interface BushData {
+  type: BushType;
+  /** Qual dos modelos do tipo, de 0 a `BUSH_VARIANTS[type]` - 1. */
+  variant: number;
+  /** Posição da base (y = 0). */
+  position: Vec3;
+  rotationY: number;
+  /** Escala uniforme, entre `BUSH_MIN_SCALE` e `BUSH_MAX_SCALE`. */
+  scale: number;
+}
+
+/** Área circular sem vegetação rasteira (praça, pista, barracas). */
+export interface ClearArea {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * A grama: decorativa, sem colisão. O cliente a gera a partir da semente (igual para todos),
+ * fora das áreas livres e dos troncos das árvores.
+ */
+export interface GrassData {
+  seed: number;
+  clearAreas: ClearArea[];
+}
+
 export interface WelcomeMessage {
   selfId: string;
   players: PlayerSnapshot[];
   animals: AnimalData[];
   trees: TreeData[];
+  grass: GrassData;
+  bushes: BushData[];
   square: SquareData;
   merchant: MerchantData;
   shootingBooth: ShootingBoothData;
@@ -472,6 +506,10 @@ export interface HitMessage {
   knockback: Vec3;
 }
 
+export interface DebugFredMessage {
+  enabled: boolean;
+}
+
 /** Eventos que o cliente envia (tipagem do Socket.IO). */
 export interface ClientToServerEvents {
   join: (msg: JoinMessage) => void;
@@ -491,6 +529,8 @@ export interface ClientToServerEvents {
   kartJoin: (msg: KartJoinMessage) => void;
   kartLeave: (msg: KartLeaveMessage) => void;
   kartBump: (msg: KartBumpMessage) => void;
+  /** Só em desenvolvimento: liga/desliga o Fred (os testes E2E precisam da sala só com eles). */
+  debugFred: (msg: DebugFredMessage) => void;
 }
 
 /** Eventos que o servidor envia (tipagem do Socket.IO). */
