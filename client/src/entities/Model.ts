@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bakeStatic } from "./bakeStatic";
 
 /** Base dos modelos estáticos feitos de primitivas: registra recursos e faz o dispose. */
 export abstract class Model {
@@ -24,6 +25,14 @@ export abstract class Model {
     m.receiveShadow = true;
     parent.add(m);
     return m;
+  }
+
+  /**
+   * Junta as malhas paradas em uma por material (menos draw calls); chame no fim do construtor.
+   * `keep`: subárvores que se mexem (peixes, patos) e ficam como estão.
+   */
+  protected bake(keep: readonly THREE.Object3D[] = []): void {
+    for (const geo of bakeStatic(this.root, keep)) this.track(geo);
   }
 
   dispose(): void {

@@ -52,6 +52,8 @@ export class MerchantStall extends Model {
 
     this.buildCrate(wood);
     this.buildCanopy(darkWood);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Caixote com alguns peixes em cima da mesa. */

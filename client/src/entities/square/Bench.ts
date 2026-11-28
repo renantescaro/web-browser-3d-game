@@ -36,5 +36,7 @@ export class Bench extends Model {
       }
       this.mesh(backLeg, iron).position.set(x, 0.72, -SEAT_DEPTH / 2 - 0.04);
     }
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 }

@@ -55,6 +55,8 @@ export class LumberStall extends Model {
     this.buildPile();
     this.buildSaw(darkWood);
     this.buildCanopy(darkWood);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Balcão feito de tábuas horizontais, com uma tábua grossa por cima e algumas toras em cima. */

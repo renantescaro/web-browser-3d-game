@@ -46,6 +46,8 @@ export class KartStall extends Model {
     this.buildHelmet(0.5, white, black);
     this.buildTires(black, red, white);
     this.buildCanopy(white);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Troféu dourado em cima do balcão. */

@@ -55,6 +55,8 @@ export class ClothingStall extends Model {
     this.buildShowcase();
     this.buildRack(trim);
     this.buildCanopy(trim);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Dois manequins (cartola com óculos e boné) e um par de botas em cima do balcão. */

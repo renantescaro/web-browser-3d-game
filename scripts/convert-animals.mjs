@@ -11,16 +11,8 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-
-/** O GLTFExporter (binário) usa o FileReader do navegador; o Node só tem o Blob. */
-globalThis.FileReader = class {
-  readAsArrayBuffer(blob) {
-    void blob.arrayBuffer().then((result) => {
-      this.result = result;
-      this.onloadend?.();
-    });
-  }
-};
+// O lib/fbx.mjs também instala o FileReader que o GLTFExporter (binário) usa no Node.
+import { consolidateGroups } from "./lib/fbx.mjs";
 
 const QUARTER_TURN = -Math.PI / 2; // cachorro e gato olham para +X no arquivo original
 
@@ -73,6 +65,8 @@ for (const spec of SPECS) {
       return new THREE.MeshStandardMaterial({ name: entry[0], color: entry[1], roughness: 0.85 });
     };
     obj.material = Array.isArray(obj.material) ? obj.material.map(convert) : convert(obj.material);
+    // Um draw call por material (o gato vinha com 72 grupos alternando 3 materiais).
+    consolidateGroups(obj.geometry);
   });
 
   // root (fica na origem) → inner (gira, escala e centraliza) → modelo original
