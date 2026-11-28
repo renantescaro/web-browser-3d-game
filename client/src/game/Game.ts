@@ -242,7 +242,8 @@ export class Game {
     else this.camera.toWorldDirection(intents.moveX, intents.moveZ, this.moveDir);
     this.local.setInput(this.moveDir, intents.run, intents.jump && !busy);
     if (intents.toggleMusic) this.toggleMusic();
-    if (intents.reaction !== null) {
+    // No kart não há reações (nem os botões delas aparecem no celular).
+    if (intents.reaction !== null && !this.local.driving) {
       const emoji = REACTIONS[intents.reaction];
       if (emoji) {
         this.local.character.playReaction(emoji);

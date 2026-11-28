@@ -340,6 +340,10 @@ body {
   pointer-events: none;
 }
 
+.touch-reactions[hidden] {
+  display: none;
+}
+
 .touch-reaction {
   /* .touch-btn usa position: absolute, o que tira os filhos do fluxo flex.
      Sobrescrevemos para que o flexbox do .touch-reactions funcione. */
