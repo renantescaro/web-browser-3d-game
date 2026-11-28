@@ -14,7 +14,7 @@ export interface Vec3 {
  * "fish" = parado pescando, com a vara na mão; "aim" = mirando com a espingarda de pressão;
  * "chop" = cortando uma árvore, com o machado erguido; "kart" = sentado num kart.
  */
-export const ANIM_STATES = ["idle", "walk", "run", "jump", "punch", "fish", "aim", "chop", "kart"] as const;
+export const ANIM_STATES = ["idle", "walk", "run", "jump", "punch", "fish", "aim", "chop", "kart", "ride"] as const;
 export type AnimState = (typeof ANIM_STATES)[number];
 
 export interface PlayerSnapshot {
@@ -424,6 +424,14 @@ export interface AnimalSnapshot {
   rotationY: number;
   /** Jogador que o animal segue (o último que lhe deu peixe), ou null. */
   followingId: string | null;
+  /** Cavalo com sela (só cavalos ganham sela; ela não sai mais). */
+  saddled: boolean;
+  /** Quem está montado (ou domando) agora, ou null. */
+  riderId: string | null;
+  /** Quem domou o cavalo por último: só ele monta sem precisar domar de novo. */
+  tamedBy: string | null;
+  /** Corcoveando: alguém está tentando domá-lo. */
+  bucking: boolean;
 }
 
 export interface SnapshotMessage {
@@ -506,6 +514,29 @@ export interface HitMessage {
   knockback: Vec3;
 }
 
+/** Põe a sela do inventário no cavalo (de frente para ele e perto). */
+export interface SaddleHorseMessage {
+  animalId: string;
+}
+
+/** Monta num cavalo com sela: se ele não foi domado por este jogador, começa a doma. */
+export interface MountHorseMessage {
+  animalId: string;
+}
+
+/** Fim do minigame de domar (que roda no cliente). */
+export interface TameHorseMessage {
+  success: boolean;
+}
+
+export type DismountHorseMessage = Record<string, never>;
+
+/** Situação do jogador com os cavalos (só para ele): a pé, domando ou montado. */
+export interface HorseStateMessage {
+  phase: "idle" | "taming" | "riding";
+  animalId: string | null;
+}
+
 export interface DebugFredMessage {
   enabled: boolean;
 }
@@ -529,6 +560,10 @@ export interface ClientToServerEvents {
   kartJoin: (msg: KartJoinMessage) => void;
   kartLeave: (msg: KartLeaveMessage) => void;
   kartBump: (msg: KartBumpMessage) => void;
+  saddleHorse: (msg: SaddleHorseMessage) => void;
+  mountHorse: (msg: MountHorseMessage) => void;
+  tameHorse: (msg: TameHorseMessage) => void;
+  dismountHorse: (msg: DismountHorseMessage) => void;
   /** Só em desenvolvimento: liga/desliga o Fred (os testes E2E precisam da sala só com eles). */
   debugFred: (msg: DebugFredMessage) => void;
 }
@@ -549,6 +584,7 @@ export interface ServerToClientEvents {
   animalFed: (msg: AnimalFedMessage) => void;
   money: (msg: MoneyMessage) => void;
   merchantStock: (msg: MerchantStockMessage) => void;
+  horse: (msg: HorseStateMessage) => void;
   shooting: (msg: ShootingStateMessage) => void;
   shootingResult: (msg: ShootingResultMessage) => void;
   outfit: (msg: OutfitMessage) => void;

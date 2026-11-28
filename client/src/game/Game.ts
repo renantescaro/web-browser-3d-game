@@ -85,6 +85,12 @@ export class Game {
 
     this.animalsManager = new AnimalsManager(this.world.scene);
     this.animalsManager.load(welcome.animals);
+    // Cavalo montado vai nos pés do cavaleiro: o jogador local ou um remoto (já interpolado).
+    this.animalsManager.riderPose = (id) => {
+      if (id === this.selfId) return { position: this.local.renderPosition, rotationY: this.local.rotationY };
+      const root = this.remotes.get(id)?.character.root;
+      return root ? { position: root.position, rotationY: root.rotation.y } : null;
+    };
 
     this.scenery = new Scenery(this.physics, this.world.scene);
     this.scenery.load(welcome);
@@ -251,9 +257,8 @@ export class Game {
       }
     }
 
-    // 2) Remotos, animais, peixes e física em passo fixo
+    // 2) Remotos, peixes e física em passo fixo (os animais vêm depois do jogador, no passo 3)
     this.remotes.update(time, dt);
-    this.animalsManager.update(dt);
     this.scenery.update(dt, this.local.renderPosition);
     this.accumulator += dt;
     let steps = 0;
@@ -268,7 +273,9 @@ export class Game {
 
     // 3) Renderização interpolada
     this.local.render(this.accumulator / FIXED_DT, dt);
-    this.camera.update(dt, this.local.renderPosition);
+    // Depois do jogador: o cavalo montado acompanha a posição já desenhada dele.
+    this.animalsManager.update(dt);
+    this.camera.update(dt, this.local.cameraTarget);
     this.world.followTarget(this.local.renderPosition);
     this.world.render();
 

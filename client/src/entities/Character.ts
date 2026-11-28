@@ -8,6 +8,7 @@ import { HeldItems } from "./HeldItems";
 import { KartModel } from "./kart/KartModel";
 import { NameTag } from "./NameTag";
 import { Wardrobe } from "./wearables/Wardrobe";
+import { AnimalModels } from "./AnimalModels";
 
 const SKIN_COLOR = 0xe0b48f;
 const EYE_COLOR = 0x1d2733;
@@ -47,12 +48,17 @@ const KART_POSE: Pose = { legL: -1.45, legR: -1.45, armL: -1.05, armR: -1.05, sp
 /** Quanto o corpo desce para sentar no banco e onde o kart fica (o banco embaixo do quadril). */
 const KART_SEAT_DROP = 0.52;
 const KART_SEAT_Z = 0.25;
+/** No cavalo: coxas para a frente, pernas abertas em volta dele (rad) e mãos nas rédeas. */
+const RIDE_POSE: Pose = { legL: -0.75, legR: -0.75, armL: -0.75, armR: -0.75, spreadL: 0.12, spreadR: 0.12 };
+const RIDE_LEG_SPREAD = 0.28;
 
 export class Character {
   /** Posicionado nos pés; rotation.y = direção do personagem. */
   readonly root = new THREE.Group();
   /** Corpo interno, usado para o "tranco" e a torção do soco. */
   private readonly body = new THREE.Group();
+  /** Onde o corpo fica para a frente/trás (m): no cavalo, sobre o assento da sela. */
+  private bodyZ = 0;
   private readonly torso: THREE.Mesh;
   private readonly leftArm = new THREE.Group();
   private readonly rightArm = new THREE.Group();
@@ -194,6 +200,7 @@ export class Character {
     const aiming = anim === "aim";
     const chopping = anim === "chop";
     const driving = anim === "kart";
+    const riding = anim === "ride";
     const moving = !airborne && speed > 0.3;
 
     // Ciclo de passos: frequência proporcional à velocidade.
@@ -213,7 +220,9 @@ export class Character {
             ? CHOP_POSE
             : driving
               ? KART_POSE
-              : { legL: s, legR: -s, armL: -s * 0.8, armR: s * 0.8, spreadL: 0.06, spreadR: 0.06 };
+              : riding
+                ? RIDE_POSE
+                : { legL: s, legR: -s, armL: -s * 0.8, armR: s * 0.8, spreadL: 0.06, spreadR: 0.06 };
 
     this.leftLeg.rotation.x += (pose.legL - this.leftLeg.rotation.x) * k;
     this.rightLeg.rotation.x += (pose.legR - this.rightLeg.rotation.x) * k;
@@ -221,11 +230,21 @@ export class Character {
     this.leftArm.rotation.z += (pose.spreadL - this.leftArm.rotation.z) * k;
     this.rightArm.rotation.x += (pose.armR - this.rightArm.rotation.x) * k;
     this.rightArm.rotation.z += (-pose.spreadR - this.rightArm.rotation.z) * k;
+    const legSpread = riding ? RIDE_LEG_SPREAD : 0;
+    this.leftLeg.rotation.z += (legSpread - this.leftLeg.rotation.z) * k;
+    this.rightLeg.rotation.z += (-legSpread - this.rightLeg.rotation.z) * k;
 
     // Respiração quando parado; leve "quique" ao correr.
     const breathe = moving || airborne ? 0 : Math.sin(this.time * 2.2) * 0.03;
     this.torso.scale.set(1 - breathe * 0.4, 1 + breathe, 1 - breathe * 0.4);
-    this.body.position.y = driving ? -KART_SEAT_DROP : Math.abs(Math.sin(this.walkPhase)) * 0.06 * this.swing;
+    // Montado, o quadril fica no assento da sela (o cavalo é desenhado à parte, nos mesmos pés).
+    const seat = riding ? AnimalModels.saddle() : null;
+    this.body.position.y = driving
+      ? -KART_SEAT_DROP
+      : seat
+        ? seat.seatY - HIP_Y
+        : Math.abs(Math.sin(this.walkPhase)) * 0.06 * this.swing;
+    this.bodyZ = seat ? seat.seatZ : 0;
     this.updateKart(dt, driving, speed);
 
     this.updatePunch(dt);
@@ -264,14 +283,14 @@ export class Character {
   private updateHit(dt: number): void {
     if (this.hitElapsed > Math.max(HIT_FLASH_MS, HIT_JOLT_MS)) {
       this.body.rotation.x = 0;
-      this.body.position.z = 0;
+      this.body.position.z = this.bodyZ;
       this.setFlash(0);
       return;
     }
     this.hitElapsed += dt * 1000;
     const jolt = this.hitElapsed < HIT_JOLT_MS ? Math.sin((Math.PI * this.hitElapsed) / HIT_JOLT_MS) : 0;
     this.body.rotation.x = -0.35 * jolt;
-    this.body.position.z = -0.12 * jolt;
+    this.body.position.z = this.bodyZ - 0.12 * jolt;
     const flash = Math.max(0, 1 - this.hitElapsed / HIT_FLASH_MS);
     this.setFlash(flash * 0.9);
   }

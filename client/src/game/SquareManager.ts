@@ -1,6 +1,6 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type * as THREE from "three";
-import { FOUNTAIN_PILLAR_RADIUS, FOUNTAIN_RADIUS, FOUNTAIN_WALL_HEIGHT } from "@jogo/shared/constants";
+import { FOUNTAIN_PILLAR_RADIUS, FOUNTAIN_RADIUS, FOUNTAIN_WALL_HEIGHT, FOUNTAIN_WALL_THICKNESS } from "@jogo/shared/constants";
 import type { SquareData } from "@jogo/shared/protocol";
 import type { Model } from "../entities/Model";
 import { Bench } from "../entities/square/Bench";
@@ -9,6 +9,9 @@ import { Plaza } from "../entities/square/Plaza";
 import { Sign } from "../entities/square/Sign";
 import type { Physics } from "./Physics";
 import { freezeStatic } from "../entities/bakeStatic";
+
+/** Caixas da mureta da fonte (colisor em anel). */
+const FOUNTAIN_WALL_SEGMENTS = 20;
 
 export interface SquareDebugInfo {
   x: number;
@@ -37,6 +40,20 @@ export class SquareManager {
     private readonly scene: THREE.Scene,
   ) {}
 
+  /** Mureta da fonte: caixas em volta, cada uma tangente ao círculo, sem frestas entre elas. */
+  private fountainWall(x: number, z: number): RAPIER.Collider[] {
+    const middle = FOUNTAIN_RADIUS - FOUNTAIN_WALL_THICKNESS / 2;
+    const half = {
+      x: FOUNTAIN_RADIUS * Math.tan(Math.PI / FOUNTAIN_WALL_SEGMENTS) * 1.05,
+      y: FOUNTAIN_WALL_HEIGHT / 2,
+      z: FOUNTAIN_WALL_THICKNESS / 2,
+    };
+    return Array.from({ length: FOUNTAIN_WALL_SEGMENTS }, (_, i) => {
+      const angle = (i / FOUNTAIN_WALL_SEGMENTS) * Math.PI * 2;
+      return this.physics.createStaticBox(x + Math.sin(angle) * middle, z + Math.cos(angle) * middle, half, angle);
+    });
+  }
+
   /** Substitui a praça atual (no reconectar, o servidor pode ter reiniciado). */
   load(data: SquareData): void {
     this.clear();
@@ -47,8 +64,9 @@ export class SquareManager {
     const fountain = new Fountain(data.fountain);
     const fx = data.fountain.position.x;
     const fz = data.fountain.position.z;
+    // A água não é sólida: só a mureta (um anel de caixas) e a coluna. Pulando a mureta, cai na água.
     const colliders = [
-      this.physics.createStaticCylinder(fx, fz, FOUNTAIN_WALL_HEIGHT, FOUNTAIN_RADIUS),
+      ...this.fountainWall(fx, fz),
       this.physics.createStaticCylinder(fx, fz, Fountain.PILLAR_TOTAL_HEIGHT, FOUNTAIN_PILLAR_RADIUS),
     ];
 

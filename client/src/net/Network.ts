@@ -131,6 +131,25 @@ export class Network {
     if (this.socket.connected) this.socket.emit("feedAnimal", { animalId });
   }
 
+  /** Põe a sela do inventário no cavalo; o servidor responde com `inventory`. */
+  saddleHorse(animalId: string): void {
+    if (this.socket.connected) this.socket.emit("saddleHorse", { animalId });
+  }
+
+  /** Monta (ou começa a domar); o servidor responde com `horse`. */
+  mountHorse(animalId: string): void {
+    if (this.socket.connected) this.socket.emit("mountHorse", { animalId });
+  }
+
+  /** Resultado do minigame de domar. */
+  tameHorse(success: boolean): void {
+    if (this.socket.connected) this.socket.emit("tameHorse", { success });
+  }
+
+  dismountHorse(): void {
+    if (this.socket.connected) this.socket.emit("dismountHorse", {});
+  }
+
   sendState(state: StateMessage): void {
     if (this.socket.connected) this.socket.volatile.emit("state", state);
   }

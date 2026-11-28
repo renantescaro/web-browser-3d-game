@@ -31,6 +31,11 @@ export class AnimalAgent {
   rotationY: number;
   /** Jogador que o animal segue depois de ganhar peixe. */
   followingId: string | null = null;
+  /** Cavalos: com sela, quem está montado (ou domando), quem domou por último e se está corcoveando. */
+  saddled = false;
+  riderId: string | null = null;
+  tamedBy: string | null = null;
+  bucking = false;
   private readonly speed: number;
   private targetAngle: number;
   private turnTimer: number;
@@ -49,6 +54,8 @@ export class AnimalAgent {
 
   /** `leader` é a posição do jogador seguido; null se ele saiu (aí volta a passear). */
   update(dt: number, leader: { x: number; z: number } | null): void {
+    // Montado: quem anda é o cavaleiro (o `Stable` traz o cavalo junto).
+    if (this.riderId) return;
     if (!leader) {
       this.followingId = null;
       this.wander(dt);
@@ -100,7 +107,16 @@ export class AnimalAgent {
   }
 
   snapshot(): AnimalSnapshot {
-    return { id: this.id, position: { x: this.x, y: 0, z: this.z }, rotationY: this.rotationY, followingId: this.followingId };
+    return {
+      id: this.id,
+      position: { x: this.x, y: 0, z: this.z },
+      rotationY: this.rotationY,
+      followingId: this.followingId,
+      saddled: this.saddled,
+      riderId: this.riderId,
+      tamedBy: this.tamedBy,
+      bucking: this.bucking,
+    };
   }
 }
 

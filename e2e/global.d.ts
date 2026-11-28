@@ -36,6 +36,9 @@ declare global {
         x: number;
         z: number;
         followingId: string | null;
+        saddled: boolean;
+        riderId: string | null;
+        tamedBy: string | null;
       }[];
       merchant: () => {
         name: string;
@@ -90,6 +93,11 @@ declare global {
         woodPrice: number;
         open: boolean;
       } | null;
+      horse: () => {
+        phase: "idle" | "waiting" | "taming" | "riding";
+        animalId: string | null;
+        taming: { phase: string; balance: number; progress: number } | null;
+      };
       kart: () => {
         phase: "idle" | "lobby" | "countdown" | "racing" | "results";
         driving: boolean;

@@ -14,6 +14,8 @@ export interface ToolInfo {
 
 export const TOOL_ITEMS = {
   axe: { price: 50 },
+  /** Vai num cavalo; com ela dá para domá-lo e montar. */
+  saddle: { price: 30 },
 } satisfies Partial<Record<InventoryItemId, ToolInfo>>;
 
 export type ToolId = keyof typeof TOOL_ITEMS;

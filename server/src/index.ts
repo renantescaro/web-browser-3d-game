@@ -8,6 +8,8 @@ import { KartRace } from "./KartRace.js";
 import { Forest } from "./Forest.js";
 import { ShootingGallery, type ShootingUpdate } from "./ShootingGallery.js";
 import { serveStatic } from "./static.js";
+import { bindHorseEvents, Stable } from "./Stable.js";
+import { Cheats } from "./Cheats.js";
 import { parseBuyOutfit, parseBuyTool, parseChopTree, parseKartBump, parseSellWood, parseFeedAnimal, parseJoin, parseShootingShot, parseState, parseTrade, RateLimiter } from "./validation.js";
 import { generateWorld } from "./World.js";
 
@@ -21,6 +23,8 @@ const world = generateWorld();
 const { animals, square, room, merchant, shootingBooth, clothingShop, toolShop, lumberMill, kartTrack, trees, grass, bushes } = world;
 const shootingGallery = new ShootingGallery(shootingBooth, room);
 const forest = new Forest(trees, room);
+const stable = new Stable(animals, room);
+const cheats = new Cheats(room, clothingShop.position);
 const kartRace = new KartRace(kartTrack, room, {
   broadcast: (msg) => io.to("game").emit("kartRace", msg),
   money: (id, amount) => io.to(id).emit("money", { amount }),
@@ -64,6 +68,7 @@ io.on("connection", (socket) => {
   const woodLimiter = new RateLimiter(4, 4);
   const kartLimiter = new RateLimiter(4, 6);
   const bumpLimiter = new RateLimiter(10, 10);
+  const horseLimiter = new RateLimiter(5, 5);
 
   /** Manda ao jogador o estado do Tiro ao Alvo (e o dinheiro, se mudou); no fim, avisa todos. */
   const sendShooting = ({ state, money }: ShootingUpdate): void => {
@@ -125,6 +130,8 @@ io.on("connection", (socket) => {
     if (!room.has(socket.id) || !reactionLimiter.allow()) return;
     if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 0 || raw > 3) return;
     io.to("game").emit("reaction", { playerId: socket.id, reactionId: raw as ReactionId });
+    const money = cheats.onReaction(socket.id, raw as ReactionId);
+    if (money !== null) socket.emit("money", { amount: money });
   });
 
   socket.on("fishCaught", () => {
@@ -157,7 +164,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("shootingStart", () => {
-    if (!room.has(socket.id) || !shootingLimiter.allow()) return;
+    if (!room.has(socket.id) || !shootingLimiter.allow() || stable.isMounted(socket.id)) return;
     const update = shootingGallery.start(socket.id);
     if (update) sendShooting(update);
   });
@@ -214,9 +221,15 @@ io.on("connection", (socket) => {
   });
 
   socket.on("kartJoin", () => {
-    if (!room.has(socket.id) || !kartLimiter.allow()) return;
+    if (!room.has(socket.id) || !kartLimiter.allow() || stable.isMounted(socket.id)) return;
     const money = kartRace.join(socket.id);
     if (money !== null) socket.emit("money", { amount: money });
+  });
+
+  bindHorseEvents(socket, stable, {
+    inRoom: () => room.has(socket.id),
+    allow: () => horseLimiter.allow(),
+    racing: () => kartRace.isRacer(socket.id),
   });
 
   socket.on("kartLeave", () => {
@@ -247,6 +260,8 @@ io.on("connection", (socket) => {
     clothingShop.forget(socket.id);
     toolShop.forget(socket.id);
     forest.forget(socket.id);
+    stable.forget(socket.id);
+    cheats.forget(socket.id);
     lumberMill.forget(socket.id);
     const left = room.leave(socket.id);
     if (!left) return;
@@ -259,6 +274,7 @@ io.on("connection", (socket) => {
 
 const TICK_DT = 1 / TICK_RATE;
 setInterval(() => {
+  stable.update();
   for (const agent of animals) {
     agent.update(TICK_DT, agent.followingId ? room.positionOf(agent.followingId) : null);
   }

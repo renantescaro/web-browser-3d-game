@@ -1,4 +1,4 @@
-// Tudo o que o botão de Ação faz além de bater: comerciante, loja de roupas, loja de ferramentas, madeireira, Tiro ao Alvo,
+// Tudo o que o botão de Ação faz além de bater: comerciante, loja de roupas, loja de ferramentas, madeireira, cavalos, Tiro ao Alvo,
 // cortar árvore,
 // dar peixe e pesca. Monta os controladores, liga-os à HUD e decide quem fica com a Ação.
 import type * as THREE from "three";
@@ -13,6 +13,7 @@ import { ClothingController } from "./ClothingController";
 import type { ClothingShopManager } from "./ClothingShopManager";
 import { FeedingController } from "./FeedingController";
 import { FishingController } from "./FishingController";
+import { HorseController } from "./HorseController";
 import type { Input, Intents } from "./Input";
 import { KartController } from "./KartController";
 import type { KartTrackManager } from "./KartTrackManager";
@@ -67,6 +68,7 @@ export class Interactions {
   readonly tools: ToolShopController;
   readonly lumber: LumberMillController;
   readonly kart: KartController;
+  readonly horse: HorseController;
   private readonly actions: ActionResolver;
 
   constructor(d: InteractionDeps) {
@@ -101,12 +103,14 @@ export class Interactions {
       selfId: d.selfId,
       remoteIdOf: d.remoteIdOf,
     });
+    this.horse = new HorseController(d.container, d.touchMode, d.local, d.animals, d.network, inventory);
     const feeding = new FeedingController(d.local, d.animals, d.network, () => inventory.count("fish"), d.selfId);
 
-    // Prioridade da Ação: Buzinar/Correr (kart), Negociar, Comprar roupas, Comprar ferramentas, Vender
+    // Prioridade da Ação: Buzinar/Correr (kart), Desmontar/Colocar sela/Montar (cavalo), Negociar, Comprar roupas, Comprar ferramentas, Vender
     // madeira, Jogar, Dar peixe, Cortar árvore, Pescar e, se nada servir, Bater.
     this.actions = new ActionResolver([
       this.kart,
+      this.horse,
       this.merchant,
       this.clothing,
       this.tools,
@@ -143,6 +147,7 @@ export class Interactions {
     this.fishing.onNotice = notify;
     this.chopping.onNotice = notify;
     this.kart.onNotice = notify;
+    this.horse.onNotice = notify;
   }
 
   /** Rótulo atual do botão de Ação. */
@@ -150,9 +155,9 @@ export class Interactions {
     return this.actions.label;
   }
 
-  /** Parado numa atividade (pescando, mirando ou cortando): o jogador não anda nem pula. */
+  /** Parado numa atividade (pescando, mirando, cortando ou domando): o jogador não anda nem pula. */
   get busy(): boolean {
-    return this.fishing.active || this.shooting.active || this.chopping.active;
+    return this.fishing.active || this.shooting.active || this.chopping.active || this.horse.taming;
   }
 
   /** Estado vindo do servidor no `welcome` (também ao reconectar): fecha tudo e recarrega. */
@@ -165,6 +170,7 @@ export class Interactions {
     this.lumber.close();
     this.shooting.stop();
     this.kart.reset(welcome.kartRace);
+    this.horse.reset();
     this.merchant.setStock(welcome.merchant.stock);
     const self: PlayerSnapshot | undefined = welcome.players.find((p) => p.id === welcome.selfId);
     if (!self) return;
@@ -183,6 +189,7 @@ export class Interactions {
     this.chopping.update(dt, intents);
     this.shooting.update(dt, intents);
     this.kart.update(intents);
+    this.horse.update(dt, intents);
     const used = intents.action && this.actions.handle();
     this.actions.update();
     return used;
@@ -197,5 +204,6 @@ export class Interactions {
     this.lumber.dispose();
     this.shooting.dispose();
     this.kart.dispose();
+    this.horse.dispose();
   }
 }

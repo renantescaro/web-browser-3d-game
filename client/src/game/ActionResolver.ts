@@ -1,5 +1,5 @@
 // Botão de Ação contextual (F, clique ou botão de toque). Cada sistema (comerciante, loja de
-// roupas, loja de ferramentas, madeireira, kart, Tiro ao Alvo, dar peixe, cortar árvore, pesca…) é um `ActionHandler`; o primeiro da lista que tiver algo a
+// roupas, loja de ferramentas, madeireira, kart, cavalos, Tiro ao Alvo, dar peixe, cortar árvore, pesca…) é um `ActionHandler`; o primeiro da lista que tiver algo a
 // fazer ganha a Ação. Se nenhum tiver, a Ação é bater.
 import { KART_ENTRY_COST, SHOOTING_ENTRY_COST } from "@jogo/shared/constants";
 import { formatMoney } from "../ui/shopUi";
@@ -21,6 +21,10 @@ export const ACTION_LABELS = {
   shoot: "Atirar",
   race: `Correr (${formatMoney(KART_ENTRY_COST)})`,
   horn: "Buzinar",
+  saddle: "Colocar sela",
+  mount: "Montar",
+  tame: "Domando…",
+  dismount: "Desmontar",
 } as const;
 export type ActionLabel = (typeof ACTION_LABELS)[keyof typeof ACTION_LABELS];
 

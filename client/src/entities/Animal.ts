@@ -3,13 +3,18 @@ import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { REACTION_DURATION_MS } from "@jogo/shared/constants";
 import type { AnimalType } from "@jogo/shared/protocol";
 import { AnimalModels } from "./AnimalModels";
+import { TOOL_MODELS } from "./tools/toolModels";
+import { WornItem } from "./wearables/WornItem";
 
 /** Distância (m) do coração acima do ponto mais alto do animal. */
 const HEART_GAP = 0.3;
 /** Rapidez (1/s) da troca entre as animações parado ↔ andando. */
 const BLEND_RATE = 6;
-/** Velocidade (m/s) em que a animação de andar toca no ritmo original. */
+/** Velocidade (m/s) em que a animação de andar toca no ritmo original, e o máximo de aceleração dela. */
 const WALK_CLIP_SPEED = 2;
+const MAX_CLIP_RATE = 4;
+/** Corcoveando (sendo domado): empina e escoiceia nesta frequência (rad/s) e amplitude (rad). */
+const BUCK = { frequency: 9, pitch: 0.2, lift: 0.12 } as const;
 
 /**
  * Tinge cada material do modelo pelo papel (nome dado na conversão), a partir da cor do servidor.
@@ -31,6 +36,11 @@ export class Animal {
   private walkWeight = 0;
   private heart: { label: CSS2DObject; bubble: HTMLDivElement } | null = null;
   private heartTimeout: ReturnType<typeof setTimeout> | null = null;
+  /** O modelo (dentro do root): é ele que empina, para o root seguir com a posição e o giro. */
+  private readonly model: THREE.Object3D;
+  private saddle: WornItem | null = null;
+  private bucking = false;
+  private buckTime = 0;
 
   constructor(type: AnimalType, color: string) {
     const { object, clips } = AnimalModels.instantiate(type);
@@ -49,6 +59,7 @@ export class Animal {
       obj.material = Array.isArray(obj.material) ? obj.material.map(tint) : tint(obj.material);
     });
     this.root.add(object);
+    this.model = object;
 
     this.mixer = new THREE.AnimationMixer(object);
     const action = (name: string): THREE.AnimationAction | null => {
@@ -72,9 +83,38 @@ export class Animal {
   update(dt: number, speed: number): void {
     const target = speed > 0 ? 1 : 0;
     this.walkWeight += (target - this.walkWeight) * Math.min(1, dt * BLEND_RATE);
-    if (this.walk && speed > 0) this.walk.timeScale = speed / WALK_CLIP_SPEED;
+    if (this.walk && speed > 0) this.walk.timeScale = Math.min(MAX_CLIP_RATE, speed / WALK_CLIP_SPEED);
     this.applyWeights();
     this.mixer.update(dt);
+    this.updateBuck(dt);
+  }
+
+  /** Põe a sela (cavalos), presa ao osso do corpo para acompanhar o passo. Ela não sai mais. */
+  setSaddled(saddled: boolean): void {
+    if (!saddled || this.saddle) return;
+    const spot = AnimalModels.saddle();
+    const bone = this.model.getObjectByName(spot.bone);
+    if (!bone) return;
+    const holder = new THREE.Group();
+    holder.matrixAutoUpdate = false;
+    holder.matrix.copy(spot.fromBone);
+    bone.add(holder);
+    this.saddle = new WornItem();
+    TOOL_MODELS.saddle(this.saddle, holder);
+  }
+
+  /** Corcoveia enquanto alguém tenta domá-lo. */
+  setBucking(bucking: boolean): void {
+    this.bucking = bucking;
+  }
+
+  private updateBuck(dt: number): void {
+    if (!this.bucking && this.buckTime === 0) return;
+    this.buckTime = this.bucking ? this.buckTime + dt : 0;
+    const wave = Math.sin(this.buckTime * BUCK.frequency);
+    // Alterna empinar (frente sobe) e escoicear (traseira sobe).
+    this.model.rotation.x = this.bucking ? -wave * BUCK.pitch : 0;
+    this.model.position.y = this.bucking ? Math.abs(wave) * BUCK.lift : 0;
   }
 
   private applyWeights(): void {
@@ -118,6 +158,7 @@ export class Animal {
       this.heart.label.removeFromParent();
       this.heart.label.element.remove();
     }
+    this.saddle?.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
     this.root.removeFromParent();

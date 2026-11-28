@@ -4,7 +4,7 @@ import { TOOL_IDS } from "@jogo/shared/tools";
 import { Model } from "../Model";
 import { createWoodTextTexture } from "../textTexture";
 import { WornItem } from "../wearables/WornItem";
-import { TOOL_MODELS } from "./toolModels";
+import { TOOL_MODELS, TOOL_SHOWCASE } from "./toolModels";
 
 const BENCH_WIDTH = 1.7;
 const BENCH_DEPTH = 0.75;
@@ -78,9 +78,11 @@ export class ToolStall extends Model {
     const step = BENCH_WIDTH / (TOOL_IDS.length + 1);
     TOOL_IDS.forEach((id, i) => {
       const holder = new THREE.Group();
-      holder.position.set(-BENCH_WIDTH / 2 + step * (i + 1), BENCH_HEIGHT + 0.02, -0.33);
-      // Deitada: o cabo vem para a frente (+Z) e a lâmina fica de lado.
-      holder.rotation.x = Math.PI / 2;
+      const { lying, z } = TOOL_SHOWCASE[id];
+      holder.position.set(-BENCH_WIDTH / 2 + step * (i + 1), BENCH_HEIGHT + 0.02, z);
+      // Deitada: o cabo vem para a frente (+Z) e a lâmina fica de lado. Em pé (a sela): de lado para o cliente.
+      if (lying) holder.rotation.x = Math.PI / 2;
+      else holder.rotation.y = Math.PI / 2;
       this.root.add(holder);
       TOOL_MODELS[id](this.display, holder);
     });
