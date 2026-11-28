@@ -8,6 +8,7 @@ import { Fountain } from "../entities/square/Fountain";
 import { Plaza } from "../entities/square/Plaza";
 import { Sign } from "../entities/square/Sign";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 export interface SquareDebugInfo {
   x: number;
@@ -68,6 +69,8 @@ export class SquareManager {
 
     const models: Model[] = [plaza, fountain, ...benches, sign];
     for (const m of models) this.scene.add(m.root);
+    // Parados para sempre: fora do recálculo de matrizes (a fonte tem peixes e jato).
+    for (const m of [plaza, ...benches, sign]) freezeStatic(m.root);
     this.built = { data, models, fountain, sign, colliders };
   }
 

@@ -54,6 +54,8 @@ export class ToolStall extends Model {
     this.buildBoard(darkWood);
     this.buildLog();
     this.buildCanopy(darkWood);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Tampo grosso de oficina, pernas e uma prateleira embaixo. */

@@ -36,6 +36,8 @@ export class Fountain extends Model {
     this.jet = this.buildPillar();
     this.fish = data.fish.map((f) => new Fish(f, FISH_Y));
     for (const f of this.fish) this.root.add(f.root);
+    // Junta as peças paradas (os peixes e o jato se mexem): menos draw calls (ver bakeStatic.ts).
+    this.bake([this.jet, ...this.fish.map((f) => f.root)]);
   }
 
   private buildBasin(): void {

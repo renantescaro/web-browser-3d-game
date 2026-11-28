@@ -58,6 +58,8 @@ export class ShootingStall extends Model {
     this.buildCanopy(red, cream);
     this.buildSign(wood);
     this.buildLanes();
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake(this.ducks.map((d) => d.root));
   }
 
   private buildCounter(red: THREE.Material, wood: THREE.Material): void {

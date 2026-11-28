@@ -22,5 +22,7 @@ export class Plaza extends Model {
     border.rotation.x = -Math.PI / 2;
     border.position.y = FLOOR_Y + 0.005;
     border.castShadow = false;
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 }

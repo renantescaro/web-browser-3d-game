@@ -6,6 +6,7 @@ import type { TreeData, TreeType } from "@jogo/shared/protocol";
 import { Stump } from "../entities/trees/Stump";
 import { Tree } from "../entities/trees/Tree";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /** Balanço da árvore a cada golpe de machado: duração (s), amplitude (rad) e frequência (rad/s). */
 const SHAKE = { duration: 0.35, amplitude: 0.035, frequency: 45 } as const;
@@ -47,6 +48,7 @@ export class TreesManager {
     model.root.position.set(data.position.x, 0, data.position.z);
     model.root.rotation.y = data.rotationY;
     this.scene.add(model.root);
+    freezeStatic(model.root);
     const collider = this.physics.createStaticCylinder(
       data.position.x,
       data.position.z,
@@ -99,7 +101,10 @@ export class TreesManager {
       if (entry.shake <= 0) continue;
       entry.shake = Math.max(0, entry.shake - dt);
       const fade = entry.shake / SHAKE.duration;
-      entry.model.root.rotation.z = Math.sin(entry.shake * SHAKE.frequency) * SHAKE.amplitude * fade;
+      const root = entry.model.root;
+      root.rotation.z = Math.sin(entry.shake * SHAKE.frequency) * SHAKE.amplitude * fade;
+      // A árvore fica fora do recálculo automático de matrizes (freezeStatic): atualiza à mão.
+      root.updateMatrix();
     }
   }
 

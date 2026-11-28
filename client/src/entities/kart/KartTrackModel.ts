@@ -130,6 +130,8 @@ export class KartTrackModel extends Model {
 
     this.buildTires(path);
     this.buildGantry(path, white);
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 
   /** Faixa deitada no chão acompanhando o traçado, de `from` a `to` metros para a direita. */

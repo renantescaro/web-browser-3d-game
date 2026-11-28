@@ -6,6 +6,7 @@ import type { ClothingShopData } from "@jogo/shared/protocol";
 import { Character } from "../entities/Character";
 import { ClothingStall } from "../entities/clothing/ClothingStall";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /** Reação que a Deendi mostra a cada venda (para todos verem). */
 const SALE_REACTION = "🛍️";
@@ -44,6 +45,7 @@ export class ClothingShopManager {
       this.physics.createStaticCylinder(data.position.x, data.position.z, PLAYER_HEIGHT, PLAYER_RADIUS),
     ];
     this.scene.add(seller.root, stall.root);
+    freezeStatic(stall.root);
     this.built = { data, seller, stall, colliders };
   }
 

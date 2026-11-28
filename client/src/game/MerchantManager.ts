@@ -5,6 +5,7 @@ import type { MerchantData } from "@jogo/shared/protocol";
 import { Character } from "../entities/Character";
 import { MerchantStall } from "../entities/merchant/MerchantStall";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /** Reação que o comerciante mostra a cada negócio fechado (para todos verem). */
 const TRADE_REACTION = "💰";
@@ -41,6 +42,7 @@ export class MerchantManager {
       this.physics.createStaticCylinder(data.position.x, data.position.z, PLAYER_HEIGHT, PLAYER_RADIUS),
     ];
     this.scene.add(character.root, stall.root);
+    freezeStatic(stall.root);
     this.built = { data, character, stall, colliders };
   }
 

@@ -3,6 +3,7 @@ import { WORLD_HALF } from "@jogo/shared/constants";
 import type { ClearArea, GrassData, TreeData } from "@jogo/shared/protocol";
 import { GrassField, type GrassTuft } from "../entities/grass/GrassField";
 import { isTouchDevice } from "./TouchControls";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /**
  * Espaço entre os pontos candidatos a tufo (m); no celular, mais espaçado (menos tufos). A quantidade
@@ -67,6 +68,7 @@ export class GrassManager {
     }));
     this.field = new GrassField(this.place(data, trunks));
     this.scene.add(this.field.root);
+    freezeStatic(this.field.root);
   }
 
   /** Sorteia os tufos numa grade com variação e os agrupa por bloco. */

@@ -6,6 +6,7 @@ import type { LumberMillData } from "@jogo/shared/protocol";
 import { Character } from "../entities/Character";
 import { LumberStall } from "../entities/lumber/LumberStall";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /** Reação que o Brenno mostra a cada compra de madeira (para todos verem). */
 const PURCHASE_REACTION = "🪵";
@@ -46,6 +47,7 @@ export class LumberMillManager {
       this.physics.createStaticCylinder(data.position.x, data.position.z, PLAYER_HEIGHT, PLAYER_RADIUS),
     ];
     this.scene.add(buyer.root, stall.root);
+    freezeStatic(stall.root);
     this.built = { data, buyer, stall, colliders };
   }
 
