@@ -12,6 +12,7 @@ import { KartPanel } from "../ui/KartPanel";
 import { formatMoney } from "../ui/shopUi";
 import { ACTION_LABELS, type ActionHandler, type ActionLabel } from "./ActionResolver";
 import type { Intents } from "./Input";
+import { KartHorn } from "./KartHorn";
 import type { KartTrackManager } from "./KartTrackManager";
 import type { ThirdPersonCamera } from "./ThirdPersonCamera";
 import type { TouchControls } from "./TouchControls";
@@ -20,7 +21,6 @@ import type { TouchControls } from "./TouchControls";
 const IN_KART: readonly KartPhase[] = ["lobby", "countdown", "racing"];
 /** Reações do Vitinho: largada e chegada (para todos verem). */
 const OWNER_REACTIONS = { start: "🏁", finish: "🏆" } as const;
-const HORN_MS = 260;
 
 export interface KartDebugInfo {
   phase: KartPhase;
@@ -68,7 +68,7 @@ export class KartController implements ActionHandler {
   private receivedAt = 0;
   private driving = false;
   private readonly lastBumpAt = new Map<string, number>();
-  private audio: AudioContext | null = null;
+  private readonly horn = new KartHorn();
 
   constructor(private readonly d: KartDeps) {
     this.panel = new KartPanel(d.container, d.touchMode);
@@ -92,7 +92,7 @@ export class KartController implements ActionHandler {
   }
 
   act(): void {
-    if (this.driving) this.honk();
+    if (this.driving) this.horn.play();
     else this.requestJoin();
   }
 
@@ -186,28 +186,6 @@ export class KartController implements ActionHandler {
     }
   }
 
-  /** Buzina: um "fom-fom" curto, só para quem dirige ouvir. */
-  private honk(): void {
-    try {
-      this.audio ??= new AudioContext();
-      const ctx = this.audio;
-      for (const [delay, freq] of [[0, 392], [HORN_MS / 1000 + 0.05, 330]] as const) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "square";
-        osc.frequency.value = freq;
-        const t = ctx.currentTime + delay;
-        gain.gain.setValueAtTime(0.08, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + HORN_MS / 1000);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + HORN_MS / 1000);
-      }
-    } catch {
-      // Sem Web Audio: fica sem buzina.
-    }
-  }
-
   private render(): void {
     const race = this.race;
     const data = this.d.manager.data;
@@ -258,6 +236,6 @@ export class KartController implements ActionHandler {
   dispose(): void {
     if (this.driving) this.exit();
     this.panel.dispose();
-    void this.audio?.close();
+    this.horn.dispose();
   }
 }
