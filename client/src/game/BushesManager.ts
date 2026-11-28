@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { BushData } from "@jogo/shared/protocol";
 import { BushModels } from "../entities/bushes/BushModels";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /**
  * Arbustos e plantas do `welcome`: decorativos e sem colisão. Cada modelo vira uma InstancedMesh
@@ -40,6 +41,7 @@ export class BushesManager {
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.scene.add(mesh);
+      freezeStatic(mesh);
       this.meshes.push(mesh);
     }
   }

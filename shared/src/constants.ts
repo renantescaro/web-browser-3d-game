@@ -106,6 +106,29 @@ export const ANIMAL_FOLLOW_DISTANCE = 1.6;
 export const ANIMAL_FOLLOW_CATCH_UP = 1.5;
 export const ANIMAL_FOLLOW_MAX_SPEED = 8.5;
 
+// --- Cavalos: sela, doma e montaria ---
+/** Alcance (m, do jogador ao centro do cavalo) para pôr a sela ou montar, e o ângulo à frente. */
+export const HORSE_RANGE = 2.6;
+export const HORSE_FACING_DEG = 100;
+/** Intervalo mínimo entre pedidos de sela/montar/desmontar de um jogador (ms). */
+export const HORSE_ACTION_COOLDOWN_MS = 400;
+/** Velocidades montado (m/s): a passo e a galope (Correr). */
+export const HORSE_WALK_SPEED = 6.5;
+export const HORSE_RUN_SPEED = 12;
+/** Raio do colisor de quem está montado (o cavalo é bem mais largo que uma pessoa). */
+export const HORSE_RIDER_RADIUS = 0.6;
+/** Domar: segundos em equilíbrio para domar e, no servidor, o mínimo entre montar e a doma valer (ms). */
+export const TAME_SECONDS = 6;
+export const TAME_MIN_MS = 4000;
+
+// --- Trapaças (para testar) ---
+/** Reagir com 😠 tantas vezes seguidas a até `CHEAT_ANGRY_RANGE` m da Deendi dá `CHEAT_ANGRY_PRIZE` reais. */
+export const CHEAT_ANGRY_COUNT = 10;
+export const CHEAT_ANGRY_RANGE = 3;
+export const CHEAT_ANGRY_PRIZE = 500;
+/** Pausa máxima (ms) entre uma reação e a próxima sem zerar a contagem. */
+export const CHEAT_ANGRY_WINDOW_MS = 5000;
+
 // --- Fred (bot do servidor que faz companhia a quem está sozinho) ---
 export const FRED_NAME = "Fred";
 /** O que o Fred veste (do catálogo da Deendi). */

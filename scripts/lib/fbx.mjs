@@ -83,6 +83,28 @@ export function loadMesh(dir, file, material) {
   return new THREE.Mesh(geo, mats);
 }
 
+/**
+ * Junta os grupos de mesmo material: o FBX costuma alternar materiais em dezenas de grupos, e o
+ * GLTFExporter grava cada grupo como uma primitiva (um draw call). Deixa um grupo por material.
+ */
+export function consolidateGroups(geo) {
+  if (geo.groups.length <= 1) return;
+  if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);
+  const byMaterial = new Map();
+  for (const g of geo.groups) {
+    const list = byMaterial.get(g.materialIndex) ?? [];
+    for (let i = g.start; i < g.start + g.count; i++) list.push(geo.index.getX(i));
+    byMaterial.set(g.materialIndex, list);
+  }
+  const index = [];
+  geo.clearGroups();
+  for (const [materialIndex, list] of [...byMaterial].sort((a, b) => a[0] - b[0])) {
+    geo.addGroup(index.length, list.length, materialIndex);
+    index.push(...list);
+  }
+  geo.setIndex(index);
+}
+
 export const round = (n) => Math.round(n * 1000) / 1000;
 
 /** Exporta o grupo como GLB binário. */

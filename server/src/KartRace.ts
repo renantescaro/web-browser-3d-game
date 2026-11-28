@@ -77,6 +77,11 @@ export class KartRace {
     private readonly events: KartRaceEvents,
   ) {}
 
+  /** Inscrito na corrida (sentado no kart)? */
+  isRacer(id: string): boolean {
+    return this.racers.has(id);
+  }
+
   /**
    * Paga a entrada e entra na próxima corrida. Recusado se a corrida já largou, se estiver lotada,
    * se já estiver inscrito, longe do balcão ou sem dinheiro. Retorna o novo saldo ou null.

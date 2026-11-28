@@ -3,6 +3,8 @@ import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import {
   GRAVITY,
+  HORSE_RUN_SPEED,
+  HORSE_WALK_SPEED,
   JUMP_VELOCITY,
   KNOCKBACK_DAMPING,
   PUNCH_ANIM_MS,
@@ -26,6 +28,8 @@ const JUMP_BUFFER = 0.12;
 const FALL_LIMIT = -20;
 /** No kart, contato com normal mais vertical que isto é chão (não freia o kart). */
 const WALL_NORMAL_MAX_Y = 0.7;
+/** Montado, a câmera mira este tanto (m) mais alto: o cavaleiro fica lá em cima. */
+const RIDE_CAMERA_LIFT = 0.9;
 
 export class LocalPlayer {
   readonly character: Character;
@@ -57,6 +61,11 @@ export class LocalPlayer {
   private kartFrozen = true;
   /** Colisores em que o kart encostou no último passo (para as batidas). */
   private readonly touched = new Set<number>();
+  /** Num cavalo: domando (parado, se equilibrando) ou montado (anda com a velocidade do cavalo). */
+  mount: "taming" | "riding" | null = null;
+  /** Inclinação para o lado (rad) de quem doma, seguindo o equilíbrio do minigame. */
+  lean = 0;
+  private readonly cameraPoint = new THREE.Vector3();
 
   constructor(
     private readonly physics: Physics,
@@ -138,6 +147,23 @@ export class LocalPlayer {
     this.placeAt(x, z);
   }
 
+  /** Sobe num cavalo em (x, z) (domando ou já montado) ou, com `mode` null, desce em (x, z). */
+  setMount(mode: "taming" | "riding" | null, x: number, z: number, rotationY = this.rotationY): void {
+    if ((this.mount === null) !== (mode === null)) {
+      this.collider = this.physics.replaceCharacterShape(this.body, this.collider, mode ? "horse" : "person");
+      this.stance = null;
+      this.rotationY = rotationY;
+      this.placeAt(x, z, mode ? 0.3 : 1);
+    }
+    this.mount = mode;
+    this.lean = 0;
+  }
+
+  /** Para onde a câmera olha: os pés, ou mais alto quando montado. */
+  get cameraTarget(): THREE.Vector3 {
+    return this.cameraPoint.copy(this.renderPosition).setY(this.renderPosition.y + (this.mount ? RIDE_CAMERA_LIFT : 0));
+  }
+
   /** Pedais e volante do frame: `throttle` 1 acelera, −1 freia/ré; `steer` −1 esquerda, 1 direita. */
   setKartControls(throttle: number, steer: number, frozen: boolean): void {
     this.kartThrottle = throttle;
@@ -169,7 +195,7 @@ export class LocalPlayer {
     }
     this.verticalSpeed += GRAVITY * dt;
 
-    const speed = this.running ? RUN_SPEED : WALK_SPEED;
+    const speed = this.mount ? (this.running ? HORSE_RUN_SPEED : HORSE_WALK_SPEED) : this.running ? RUN_SPEED : WALK_SPEED;
     const desired = {
       x: (this.moveDir.x * speed + this.knockback.x) * dt,
       y: this.verticalSpeed * dt,
@@ -255,6 +281,7 @@ export class LocalPlayer {
 
   get anim(): AnimState {
     if (this.kart) return "kart";
+    if (this.mount) return "ride";
     if (this.punchTimer > 0) return "punch";
     if (!this.grounded) return "jump";
     if (this.stance) return this.stance;
@@ -267,6 +294,7 @@ export class LocalPlayer {
     this.renderPosition.lerpVectors(this.prev, this.curr, alpha);
     this.character.root.position.copy(this.renderPosition);
     this.character.root.rotation.y = this.rotationY;
+    this.character.root.rotation.z = this.lean;
     const anim = this.anim;
     this.character.update(dt, anim, Math.hypot(this.velocity.x, this.velocity.z));
   }

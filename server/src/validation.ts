@@ -13,6 +13,7 @@ import {
   type KartBumpMessage,
   type SellWoodMessage,
   type FeedAnimalMessage,
+  type TameHorseMessage,
   type ShootingShotMessage,
   type StateMessage,
   type TradeMessage,
@@ -118,6 +119,17 @@ export function parseState(value: unknown): StateMessage | null {
 export function parseFeedAnimal(value: unknown): FeedAnimalMessage | null {
   if (!isRecord(value) || typeof value.animalId !== "string" || value.animalId.length > 64) return null;
   return { animalId: value.animalId };
+}
+
+/** Valida `saddleHorse` e `mountHorse` (só o id do cavalo). Distância e sela são conferidas no `Stable`. */
+export function parseHorseTarget(value: unknown): { animalId: string } | null {
+  return parseFeedAnimal(value);
+}
+
+/** Valida o `tameHorse`. */
+export function parseTameHorse(value: unknown): TameHorseMessage | null {
+  if (!isRecord(value) || typeof value.success !== "boolean") return null;
+  return { success: value.success };
 }
 
 /** Valida o `trade`. Distância, dinheiro e estoque são conferidos na sala. */

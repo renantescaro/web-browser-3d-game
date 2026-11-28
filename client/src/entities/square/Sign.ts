@@ -32,5 +32,7 @@ export class Sign extends Model {
     const back = this.mesh(face, faceMat);
     back.position.set(0, BOARD_Y, -BOARD_DEPTH / 2 - 0.002);
     back.rotation.y = Math.PI;
+    // Junta as peças paradas: menos draw calls (ver bakeStatic.ts).
+    this.bake();
   }
 }

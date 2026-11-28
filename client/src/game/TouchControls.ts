@@ -40,6 +40,7 @@ export class TouchControls {
   private jumpQueued = false;
   private actionQueued = false;
   private reactionQueued: number | null = null;
+  private readonly reactions = document.createElement("div");
   private lookDX = 0;
   private lookDY = 0;
 
@@ -57,7 +58,7 @@ export class TouchControls {
     this.jumpButton = jump;
     this.actionButton = this.createButton("Bater", "touch-action", () => (this.actionQueued = true));
     const reactionEmojis = ["😊", "😢", "😠", "💡"] as const;
-    const reactionContainer = document.createElement("div");
+    const reactionContainer = this.reactions;
     reactionContainer.className = "touch-reactions";
     for (let i = 0; i < reactionEmojis.length; i++) {
       const idx = i;
@@ -116,6 +117,8 @@ export class TouchControls {
     this.kartPad.hidden = !on;
     this.stick.hidden = on;
     this.jumpButton.hidden = on;
+    // No kart não há reações: os botões sairiam por cima do volante e dos pedais.
+    this.reactions.hidden = on;
     this.reset();
   }
 

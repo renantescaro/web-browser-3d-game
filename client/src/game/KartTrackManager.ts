@@ -9,6 +9,7 @@ import { KartModel } from "../entities/kart/KartModel";
 import { KartStall } from "../entities/kart/KartStall";
 import { KartTrackModel } from "../entities/kart/KartTrackModel";
 import type { Physics } from "./Physics";
+import { freezeStatic } from "../entities/bakeStatic";
 
 /** Cor do kart de mostruário, ao lado da barraca. */
 const DISPLAY_KART_COLOR = 0xf6d743;
@@ -67,6 +68,7 @@ export class KartTrackManager {
       this.physics.createStaticCylinder(data.position.x, data.position.z, PLAYER_HEIGHT, PLAYER_RADIUS),
     ];
     this.scene.add(track.root, owner.root, stall.root, displayKart.root);
+    for (const root of [track.root, stall.root, displayKart.root]) freezeStatic(root);
     this.built = { data, path, inside, owner, track, stall, displayKart, colliders };
   }
 

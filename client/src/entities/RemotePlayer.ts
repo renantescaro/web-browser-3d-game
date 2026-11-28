@@ -5,7 +5,7 @@ import { INTERPOLATION_DELAY_MS } from "@jogo/shared/constants";
 import { wrapAngle } from "@jogo/shared/math";
 import type { Outfit } from "@jogo/shared/outfits";
 import type { AnimState, PlayerSnapshot } from "@jogo/shared/protocol";
-import { CAPSULE_CENTER_Y, type Physics } from "../game/Physics";
+import { CAPSULE_CENTER_Y, type BodyShape, type Physics } from "../game/Physics";
 import { Character } from "./Character";
 
 interface BufferedState {
@@ -18,6 +18,11 @@ interface BufferedState {
 }
 
 const MAX_BUFFER = 30;
+
+/** Colisor de cada animação: esfera no kart, cápsula larga montado, pessoa no resto. */
+function shapeOf(anim: AnimState): BodyShape {
+  return anim === "kart" ? "kart" : anim === "ride" ? "horse" : "person";
+}
 
 export class RemotePlayer {
   readonly id: string;
@@ -120,8 +125,8 @@ export class RemotePlayer {
 
   private setAnim(anim: AnimState): void {
     if (anim === "punch" && this.anim !== "punch") this.character.playPunch();
-    if ((anim === "kart") !== (this.anim === "kart")) {
-      this.collider = this.physics.replaceCharacterShape(this.body, this.collider, anim === "kart" ? "kart" : "person");
+    if (shapeOf(anim) !== shapeOf(this.anim)) {
+      this.collider = this.physics.replaceCharacterShape(this.body, this.collider, shapeOf(anim));
     }
     this.anim = anim;
   }

@@ -6,6 +6,7 @@ import type { Outfit } from "@jogo/shared/outfits";
 import type { LocalPlayer } from "../entities/LocalPlayer";
 import type { Network } from "../net/Network";
 import type { AnimalDebugInfo, AnimalsManager } from "./AnimalsManager";
+import type { HorseDebugInfo } from "./HorseController";
 import type { ChoppingDebugInfo } from "./ChoppingController";
 import type { ClothingDebugInfo } from "./ClothingController";
 import type { FishingDebugInfo } from "./FishingController";
@@ -44,6 +45,8 @@ export interface DebugApi {
   lumber: () => LumberMillDebugInfo | null;
   /** Kartódromo do Vitinho e a corrida. */
   kart: () => KartDebugInfo;
+  /** Cavalos: a pé, esperando o servidor, domando (com o minigame) ou montado. */
+  horse: () => HorseDebugInfo;
   /** O que o jogador carrega. */
   inventory: () => Inventory;
   /** Minigame de cortar árvore. */
@@ -95,6 +98,7 @@ export function createDebugApi(g: DebugSources): DebugApi {
     tools: () => g.interactions.tools.debugInfo(),
     lumber: () => g.interactions.lumber.debugInfo(),
     kart: () => g.interactions.kart.debugInfo(),
+    horse: () => g.interactions.horse.debugInfo(),
     inventory: () => ({ ...g.interactions.inventory.current }),
     chopping: () => g.interactions.chopping.debugInfo(),
     rejoin: (progress) => g.network.rejoin(progress),

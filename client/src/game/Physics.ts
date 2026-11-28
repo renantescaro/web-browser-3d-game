@@ -1,6 +1,6 @@
 // Wrapper do Rapier: mundo, chão, paredes invisíveis e corpos dos personagens.
 import RAPIER from "@dimforge/rapier3d-compat";
-import { KART_RADIUS, PHYSICS_HZ, PLAYER_HEIGHT, PLAYER_RADIUS, WORLD_HALF } from "@jogo/shared/constants";
+import { HORSE_RIDER_RADIUS, KART_RADIUS, PHYSICS_HZ, PLAYER_HEIGHT, PLAYER_RADIUS, WORLD_HALF } from "@jogo/shared/constants";
 import type { Vec3 } from "@jogo/shared/protocol";
 
 /** Distância do centro da cápsula até os pés. */
@@ -10,7 +10,8 @@ const WALL_HEIGHT = 20;
 const WALL_THICKNESS = 1;
 
 /** Forma do corpo de um personagem: cápsula a pé ou esfera no kart (com a base nos pés). */
-export type BodyShape = "person" | "kart";
+/** Pessoa a pé, no kart (esfera) ou montada (cápsula larga como o cavalo). */
+export type BodyShape = "person" | "kart" | "horse";
 
 export interface CharacterBody {
   body: RAPIER.RigidBody;
@@ -74,6 +75,11 @@ export class Physics {
 
   private shapeDesc(shape: BodyShape): RAPIER.ColliderDesc {
     if (shape === "person") return RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER_RADIUS);
+    if (shape === "horse") {
+      // Mesma altura da pessoa, mais larga; o fundo continua nos pés.
+      const half = Math.max(0.05, PLAYER_HEIGHT / 2 - HORSE_RIDER_RADIUS);
+      return RAPIER.ColliderDesc.capsule(half, HORSE_RIDER_RADIUS);
+    }
     // O corpo fica em CAPSULE_CENTER_Y acima dos pés; a esfera desce até encostar no chão.
     return RAPIER.ColliderDesc.ball(KART_RADIUS).setTranslation(0, KART_RADIUS - CAPSULE_CENTER_Y, 0);
   }

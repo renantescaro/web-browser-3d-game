@@ -19,6 +19,7 @@ export const INVENTORY_ITEMS = {
   fish: { name: "Peixe", emoji: "🐟", stack: 10 },
   wood: { name: "Madeira", emoji: "🪵", stack: 10 },
   axe: { name: "Machado", emoji: "🪓", stack: 1 },
+  saddle: { name: "Sela", emoji: "🐎", stack: 1 },
 } satisfies Record<string, InventoryItemInfo>;
 
 export type InventoryItemId = keyof typeof INVENTORY_ITEMS;
