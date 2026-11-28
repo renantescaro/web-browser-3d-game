@@ -1,8 +1,10 @@
-// O cenário que o servidor manda no `welcome`: árvores, praça, comerciante, Tiro ao Alvo,
+// O cenário que o servidor manda no `welcome`: árvores, grama, arbustos, praça, comerciante, Tiro ao Alvo,
 // loja de roupas, loja de ferramentas, madeireira e kartódromo. Monta tudo de uma vez e recarrega ao reconectar.
 import type * as THREE from "three";
 import type { WelcomeMessage } from "@jogo/shared/protocol";
+import { BushesManager } from "./BushesManager";
 import { ClothingShopManager } from "./ClothingShopManager";
+import { GrassManager } from "./GrassManager";
 import { KartTrackManager } from "./KartTrackManager";
 import { LumberMillManager } from "./LumberMillManager";
 import { MerchantManager } from "./MerchantManager";
@@ -14,6 +16,8 @@ import { TreesManager } from "./TreesManager";
 
 export class Scenery {
   readonly trees: TreesManager;
+  readonly grass: GrassManager;
+  readonly bushes: BushesManager;
   readonly square: SquareManager;
   readonly merchant: MerchantManager;
   readonly shootingBooth: ShootingBoothManager;
@@ -24,6 +28,8 @@ export class Scenery {
 
   constructor(physics: Physics, scene: THREE.Scene) {
     this.trees = new TreesManager(physics, scene);
+    this.grass = new GrassManager(scene);
+    this.bushes = new BushesManager(scene);
     this.square = new SquareManager(physics, scene);
     this.merchant = new MerchantManager(physics, scene);
     this.shootingBooth = new ShootingBoothManager(physics, scene);
@@ -36,6 +42,8 @@ export class Scenery {
   /** Substitui o cenário atual (no reconectar, o servidor pode ter reiniciado). */
   load(welcome: WelcomeMessage): void {
     this.trees.load(welcome.trees);
+    this.grass.load(welcome.grass, welcome.trees);
+    this.bushes.load(welcome.bushes);
     this.square.load(welcome.square);
     this.merchant.load(welcome.merchant);
     this.shootingBooth.load(welcome.shootingBooth);
@@ -45,9 +53,11 @@ export class Scenery {
     this.kartTrack.load(welcome.kartTrack);
   }
 
-  /** Animações decorativas: árvores balançando, peixes, NPCs e patos. */
-  update(dt: number): void {
+  /** Animações decorativas: árvores e grama balançando, peixes, NPCs e patos. */
+  /** `viewer`: posição do jogador (a grama só aparece perto dele). */
+  update(dt: number, viewer: THREE.Vector3): void {
     this.trees.update(dt);
+    this.grass.update(dt, viewer);
     this.square.update(dt);
     this.merchant.update(dt);
     this.shootingBooth.update(dt);
@@ -59,6 +69,8 @@ export class Scenery {
 
   clear(): void {
     this.trees.clear();
+    this.grass.clear();
+    this.bushes.clear();
     this.square.clear();
     this.merchant.clear();
     this.shootingBooth.clear();

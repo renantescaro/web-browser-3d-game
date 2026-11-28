@@ -1,6 +1,7 @@
 // Constantes de gameplay e rede compartilhadas entre cliente e servidor.
 // 1 unidade = 1 metro.
-import type { CharacterAppearance } from "./protocol";
+import type { Outfit } from "./outfits";
+import type { BushType, CharacterAppearance } from "./protocol";
 
 // --- Sala / rede ---
 export const MAX_PLAYERS = 10;
@@ -105,9 +106,14 @@ export const ANIMAL_FOLLOW_DISTANCE = 1.6;
 export const ANIMAL_FOLLOW_CATCH_UP = 1.5;
 export const ANIMAL_FOLLOW_MAX_SPEED = 8.5;
 
+// --- Fred (bot do servidor que faz companhia a quem está sozinho) ---
+export const FRED_NAME = "Fred";
+/** O que o Fred veste (do catálogo da Deendi). */
+export const FRED_OUTFIT: Readonly<Outfit> = { head: "cap", feet: "boots" };
+
 // --- Árvores ---
 /** Quantas árvores o servidor gera ao iniciar. */
-export const TREE_COUNT = 20;
+export const TREE_COUNT = 50;
 /** Faixa da escala aleatória de cada árvore (1 = tamanho do modelo, 4 a 8 m de altura). */
 export const TREE_MIN_SCALE = 0.8;
 export const TREE_MAX_SCALE = 1.3;
@@ -119,6 +125,19 @@ export const TREE_MIN_SPACING = 8;
 export const TREE_SPAWN_CLEAR_RADIUS = 20;
 /** Distância mínima das bordas do mapa (m). */
 export const TREE_EDGE_MARGIN = 10;
+
+// --- Arbustos e plantas (decorativos, sem colisão) ---
+/** Quantos o servidor sorteia ao iniciar. */
+export const BUSH_COUNT = 110;
+/** Variações de modelo por tipo (`BushData.variant` vai de 0 a n - 1); iguais às do `convert-bushes.mjs`. */
+export const BUSH_VARIANTS: Readonly<Record<BushType, number>> = { bush: 2, berries: 2, flowers: 2, plant: 3 };
+/** Faixa da escala aleatória (1 = tamanho do modelo: arbusto com ~1 m, plantas com 0,6–0,75 m). */
+export const BUSH_MIN_SCALE = 0.75;
+export const BUSH_MAX_SCALE = 1.3;
+/** Parte dos arbustos que nasce em volta das árvores; o resto fica solto pelo campo. */
+export const BUSH_NEAR_TREE_RATIO = 0.55;
+/** Distância mínima entre arbustos (m). */
+export const BUSH_MIN_SPACING = 1.8;
 
 // --- Cortar árvores (com machado) ---
 /** Distância máxima (m) do jogador até o centro do tronco para cortar. */
@@ -154,6 +173,8 @@ export const SQUARE_MIN_DISTANCE = 30;
 export const SQUARE_MAX_DISTANCE = 40;
 /** Folga extra ao redor da praça onde não nascem árvores (m). */
 export const SQUARE_TREE_CLEARANCE = 3;
+/** Faixa sem grama em volta do piso da praça (m). */
+export const GRASS_SQUARE_MARGIN = 0.5;
 export const SQUARE_SIGN_TEXT = "Praça da Cidade";
 /** Quantidade de bancos sorteada entre estes valores (inclusive). */
 export const SQUARE_MIN_BENCHES = 2;

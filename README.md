@@ -190,3 +190,5 @@ Garanta que a plataforma suporte **WebSockets** (as citadas suportam).
 Modelos do cachorro, do gato e do cavalo: [Quaternius](https://quaternius.com) (CC0), "Animal Pack Vol.2" e "Farm Animals Animated", convertidos para GLB por `scripts/convert-animals.mjs`.
 
 Árvores e toco: [Quaternius](https://quaternius.com) (CC0), "Ultimate Nature Pack", convertidos para GLB por `scripts/convert-trees.mjs`.
+
+Arbustos e plantas: [Quaternius](https://quaternius.com) (CC0), "Ultimate Nature Pack", convertidos para GLB por `scripts/convert-bushes.mjs`.

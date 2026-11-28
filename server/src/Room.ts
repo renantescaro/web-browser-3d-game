@@ -145,6 +145,12 @@ export class Room {
     };
   }
 
+  /** Posição e animação de um bot (o Fred), que o servidor mesmo simula: sem os limites do `state`. */
+  placeBot(id: string, frame: Pick<PlayerSnapshot, "position" | "rotationY" | "velocity" | "anim">): void {
+    const record = this.players.get(id);
+    if (record) record.snapshot = { ...record.snapshot, ...frame };
+  }
+
   /** Processa a intenção de soco. Retorna o acerto (se houver) ou null. */
   punch(attackerId: string): HitMessage | null {
     const attacker = this.players.get(attackerId);

@@ -133,7 +133,17 @@ class KartBot {
   }
 }
 
+/** Liga ou desliga o Fred (o bot do servidor); os testes contam os jogadores da sala. */
+async function setFred(enabled: boolean): Promise<void> {
+  const { socket } = await connectBot();
+  socket.emit("debugFred", { enabled });
+  // Espera o servidor processar antes de desconectar.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  socket.disconnect();
+}
+
 async function waitForEmptyRoom(): Promise<void> {
+  await setFred(false);
   await expect
     .poll(
       async () => {
@@ -156,13 +166,17 @@ async function joinAs(browser: Browser, name: string, colorIndex: number): Promi
   await page.locator(".color-swatch").nth(colorIndex).click();
   await page.getByRole("button", { name: "Entrar" }).click();
   // Com várias abas desenhando na CPU (SwiftShader), o `welcome` pode demorar.
-  await expect(page.locator(".join-screen")).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator(".join-screen")).toBeHidden({ timeout: 45_000 });
   await page.waitForFunction(() => window.__jogo !== undefined);
   return page;
 }
 
 test.beforeEach(async () => {
   await waitForEmptyRoom();
+});
+
+test.afterAll(async () => {
+  await setFred(true);
 });
 
 test("kart: pista em volta de tudo; inscrição, espera, largada, batida, voltas e prêmio validados no servidor", async () => {

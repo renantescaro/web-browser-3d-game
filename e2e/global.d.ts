@@ -10,6 +10,8 @@ declare global {
       remotes: () => { id: string; name: string; x: number; y: number; z: number; anim: string; outfit: Outfit }[];
       lookAt: (x: number, z: number) => void;
       trees: () => { id: string; type: string; x: number; z: number; scale: number; chopped: boolean }[];
+      grass: () => { tufts: number };
+      bushes: () => { type: string; x: number; z: number }[];
       square: () => {
         x: number;
         z: number;
