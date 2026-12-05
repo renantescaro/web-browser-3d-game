@@ -11,7 +11,9 @@
     "./outfits": "./src/outfits.ts",
     "./tools": "./src/tools.ts",
     "./inventory": "./src/inventory.ts",
-    "./kart": "./src/kart.ts"
+    "./kart": "./src/kart.ts",
+    "./land": "./src/land.ts",
+    "./farms": "./src/farms.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

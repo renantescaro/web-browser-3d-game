@@ -1,20 +1,25 @@
-// Cena, renderizadores, luzes, céu e chão.
+// Cena, renderizadores, luzes e céu (o chão fica no Landscape).
 import * as THREE from "three";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { WORLD_SIZE } from "@jogo/shared/constants";
 
 const SKY_COLOR = 0x8ec5e8;
-const GROUND_COLOR = 0x7fb069;
+/** A neblina começa e fecha nestas distâncias (m); depois dela tudo tem a cor do céu. */
+const FOG_NEAR = 60;
+const FOG_FAR = 160;
+/**
+ * Alcance da câmera (m): logo depois da neblina. O que está além já some nela, e assim o frustum
+ * culling deixa de desenhar as árvores do outro lado do mapa (com as duas margens, ele é comprido).
+ */
+const CAMERA_FAR = FOG_FAR + 10;
 const SHADOW_AREA = 25;
 const SUN_OFFSET = new THREE.Vector3(18, 30, 12);
 
 export class World {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, CAMERA_FAR);
   readonly renderer: THREE.WebGLRenderer;
   readonly labelRenderer = new CSS2DRenderer();
   private readonly sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  private readonly disposables: { dispose(): void }[] = [];
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -30,10 +35,9 @@ export class World {
     container.appendChild(labels);
 
     this.scene.background = new THREE.Color(SKY_COLOR);
-    this.scene.fog = new THREE.Fog(SKY_COLOR, 60, 160);
+    this.scene.fog = new THREE.Fog(SKY_COLOR, FOG_NEAR, FOG_FAR);
 
     this.createLights();
-    this.createGround();
     this.resize();
     window.addEventListener("resize", this.resize);
   }
@@ -53,16 +57,6 @@ export class World {
     this.sun.shadow.bias = -0.0005;
     this.sun.position.copy(SUN_OFFSET);
     this.scene.add(this.sun, this.sun.target);
-  }
-
-  private createGround(): void {
-    const geometry = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE);
-    const material = new THREE.MeshStandardMaterial({ color: GROUND_COLOR, roughness: 0.95 });
-    const ground = new THREE.Mesh(geometry, material);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-    this.disposables.push(geometry, material);
   }
 
   /** Faz a área de sombra acompanhar o jogador. */
@@ -87,7 +81,6 @@ export class World {
 
   dispose(): void {
     window.removeEventListener("resize", this.resize);
-    for (const d of this.disposables) d.dispose();
     this.sun.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

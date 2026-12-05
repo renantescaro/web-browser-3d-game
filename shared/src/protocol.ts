@@ -113,6 +113,10 @@ export interface SquareData {
 export const HAT_STYLES = ["cap", "wide", "boater"] as const;
 export type HatStyle = (typeof HAT_STYLES)[number];
 
+/** Estilos de cabelo (por baixo do chapéu, se houver): curto ou preso num coque. */
+export const HAIR_STYLES = ["short", "bun"] as const;
+export type HairStyle = (typeof HAIR_STYLES)[number];
+
 /** Aparência de um personagem humano. Jogadores só escolhem a cor da camisa; NPCs podem mudar tudo. */
 export interface CharacterAppearance {
   /** Camisa (e a borda do rótulo do nome). Nos jogadores, a cor escolhida. */
@@ -134,6 +138,10 @@ export interface CharacterAppearance {
   outfit?: Outfit;
   /** Queixo grande (o do Vitinho Queixada). */
   bigChin?: boolean;
+  /** Cabelo. */
+  hair?: { style: HairStyle; color: string };
+  /** Saia (da cintura até os joelhos). */
+  skirtColor?: string;
 }
 
 /** Quanto de cada item o comerciante tem. */
@@ -404,6 +412,8 @@ export interface WelcomeMessage {
   lumberMill: LumberMillData;
   kartTrack: KartTrackData;
   kartRace: KartRaceMessage;
+  /** Onde estão os moradores e os bichos das fazendas (as casas e o curral são fixos: `farms.ts`). */
+  farm: FarmSnapshot;
 }
 
 export interface JoinRejectedMessage {
@@ -434,9 +444,43 @@ export interface AnimalSnapshot {
   bucking: boolean;
 }
 
+// --- Fazendas (a outra margem do rio) ---
+/** Moradores das fazendas (NPCs do servidor; os nomes e as casas ficam em `farms.ts`). */
+export const FARM_NPC_IDS = ["chico", "cleitinho", "benedita"] as const;
+export type FarmNpcId = (typeof FARM_NPC_IDS)[number];
+/** Bichos das fazendas: os cachorros do Cleitinho e os cavalos e as vacas da Benedita (decorativos). */
+export type FarmAnimalKind = "dog" | "horse" | "cow";
+
+/** Posição de um morador ou bicho das fazendas (pés, y = 0). */
+export interface FarmActorSnapshot {
+  id: string;
+  x: number;
+  z: number;
+  rotationY: number;
+  /** Andando (o cliente toca a animação de andar). */
+  moving: boolean;
+}
+
+export interface FarmSnapshot {
+  npcs: FarmActorSnapshot[];
+  animals: FarmActorSnapshot[];
+}
+
+/** O jogador puxou conversa: o morador para de andar um pouco e olha para ele. */
+export interface FarmTalkMessage {
+  npcId: FarmNpcId;
+}
+
+/** Um morador ou bicho das fazendas mostra um emoji (ex.: a Benedita com os bichos dela). */
+export interface FarmReactionMessage {
+  actorId: string;
+  emoji: string;
+}
+
 export interface SnapshotMessage {
   players: PlayerSnapshot[];
   animals: AnimalSnapshot[];
+  farm: FarmSnapshot;
   /** Horário do servidor (ms). */
   t: number;
 }
@@ -564,6 +608,7 @@ export interface ClientToServerEvents {
   mountHorse: (msg: MountHorseMessage) => void;
   tameHorse: (msg: TameHorseMessage) => void;
   dismountHorse: (msg: DismountHorseMessage) => void;
+  farmTalk: (msg: FarmTalkMessage) => void;
   /** Só em desenvolvimento: liga/desliga o Fred (os testes E2E precisam da sala só com eles). */
   debugFred: (msg: DebugFredMessage) => void;
 }
@@ -591,4 +636,5 @@ export interface ServerToClientEvents {
   outfitSold: (msg: OutfitSoldMessage) => void;
   toolSold: (msg: ToolSoldMessage) => void;
   kartRace: (msg: KartRaceMessage) => void;
+  farmReaction: (msg: FarmReactionMessage) => void;
 }

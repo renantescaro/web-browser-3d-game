@@ -1,3 +1,4 @@
+import { EAST_LAND, RIVER_MAX_X, RIVER_MIN_X, WEST_LAND } from "@jogo/shared/land";
 import type { AnimalData, AnimalSnapshot, AnimalType } from "@jogo/shared/protocol";
 import {
   ANIMAL_COLORS_HORSE,
@@ -87,10 +88,17 @@ export class AnimalAgent {
       this.turnTimer = rand(2, 6);
     }
 
-    // Redireciona para o centro quando se aproxima da borda
+    // Redireciona para o centro do terreno em que está quando se aproxima da borda (não cruza o rio
+    // sozinho; um cavalo deixado do outro lado passeia por lá).
     const margin = 25;
-    if (Math.abs(this.x) > WORLD_HALF - margin || Math.abs(this.z) > WORLD_HALF - margin) {
-      this.targetAngle = Math.atan2(-this.x, -this.z);
+    const land = this.x > (RIVER_MIN_X + RIVER_MAX_X) / 2 ? EAST_LAND : WEST_LAND;
+    if (
+      this.x < land.minX + margin ||
+      this.x > land.maxX - margin ||
+      this.z < land.minZ + margin ||
+      this.z > land.maxZ - margin
+    ) {
+      this.targetAngle = Math.atan2((land.minX + land.maxX) / 2 - this.x, (land.minZ + land.maxZ) / 2 - this.z);
     }
 
     // Gira suavemente em direção ao ângulo alvo

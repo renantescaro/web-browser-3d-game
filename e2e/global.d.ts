@@ -127,6 +127,11 @@ declare global {
         hits: number;
         misses: number;
       };
+      farm: () => {
+        npcs: { id: string; x: number; z: number; moving: boolean }[];
+        animals: { id: string; x: number; z: number; moving: boolean }[];
+        talk: { open: boolean; npc: "chico" | "cleitinho" | "benedita" | null; name: string | null; line: string | null };
+      };
       rejoin: (progress: { money?: number; inventory?: Inventory }) => void;
       teleport: (x: number, z: number) => void;
       aimAt: (x: number, y: number, z: number) => void;

@@ -1,12 +1,15 @@
 // Validação e sanitização de tudo que chega do cliente. Nunca confie no cliente.
-import { MAX_HEIGHT, MAX_MONEY, NAME_MAX_LENGTH, NAME_MIN_LENGTH, PLAYER_COLORS, PLAYER_RADIUS, WORLD_HALF } from "@jogo/shared/constants";
+import { MAX_HEIGHT, MAX_MONEY, NAME_MAX_LENGTH, NAME_MIN_LENGTH, PLAYER_COLORS, PLAYER_RADIUS, RIVER_BED_Y } from "@jogo/shared/constants";
+import { WORLD_BOUNDS } from "@jogo/shared/land";
 import { isItemId } from "@jogo/shared/items";
 import { isOutfitItemId, OUTFIT_SLOTS, outfitItem, type Outfit } from "@jogo/shared/outfits";
 import { isToolId } from "@jogo/shared/tools";
 import { canAdd, INVENTORY_ITEM_IDS, INVENTORY_SLOTS, inventoryItem, withItem, type Inventory } from "@jogo/shared/inventory";
 import {
   ANIM_STATES,
+  FARM_NPC_IDS,
   type AnimState,
+  type FarmTalkMessage,
   type BuyOutfitMessage,
   type BuyToolMessage,
   type ChopTreeMessage,
@@ -177,13 +180,13 @@ export function parseShootingShot(value: unknown): ShootingShotMessage | null {
   return { hit: value.hit };
 }
 
-/** Mantém a posição dentro do mapa. */
+/** Mantém a posição dentro do mapa (os dois terrenos e o rio, que é mais fundo). */
 export function clampToWorld(p: Vec3): Vec3 {
-  const limit = WORLD_HALF - PLAYER_RADIUS;
+  const r = PLAYER_RADIUS;
   return {
-    x: clamp(p.x, -limit, limit),
-    y: clamp(p.y, -1, MAX_HEIGHT),
-    z: clamp(p.z, -limit, limit),
+    x: clamp(p.x, WORLD_BOUNDS.minX + r, WORLD_BOUNDS.maxX - r),
+    y: clamp(p.y, RIVER_BED_Y - 0.5, MAX_HEIGHT),
+    z: clamp(p.z, WORLD_BOUNDS.minZ + r, WORLD_BOUNDS.maxZ - r),
   };
 }
 
@@ -207,4 +210,11 @@ export class RateLimiter {
     this.tokens -= 1;
     return true;
   }
+}
+
+/** Valida o pedido de conversa com um morador das fazendas (a distância é conferida na fazenda). */
+export function parseFarmTalk(value: unknown): FarmTalkMessage | null {
+  if (!isRecord(value) || typeof value.npcId !== "string") return null;
+  const npcId = FARM_NPC_IDS.find((id) => id === value.npcId);
+  return npcId ? { npcId } : null;
 }

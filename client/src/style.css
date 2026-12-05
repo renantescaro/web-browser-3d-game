@@ -1064,3 +1064,55 @@ body {
 .touch-btn.touch-btn--held {
   background: rgb(255 255 255 / 0.45);
 }
+
+/* ---------- Conversa com os moradores das fazendas ---------- */
+.dialog-box {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  width: min(560px, calc(100% - 24px));
+  padding: 12px 18px 10px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  pointer-events: auto;
+}
+
+/* No celular, embaixo ficam o analógico e os botões. */
+.dialog-box--touch {
+  top: 64px;
+  bottom: auto;
+}
+
+.dialog-box[hidden] {
+  display: none;
+}
+
+.dialog-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.dialog-text {
+  margin: 6px 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog-hint {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.dialog-exit {
+  margin-top: 0;
+}

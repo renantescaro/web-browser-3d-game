@@ -1,6 +1,7 @@
-// Wrapper do Rapier: mundo, chão, paredes invisíveis e corpos dos personagens.
+// Wrapper do Rapier: mundo, chão (as duas margens e o fundo do rio), paredes invisíveis e corpos dos personagens.
 import RAPIER from "@dimforge/rapier3d-compat";
-import { HORSE_RIDER_RADIUS, KART_RADIUS, PHYSICS_HZ, PLAYER_HEIGHT, PLAYER_RADIUS, WORLD_HALF } from "@jogo/shared/constants";
+import { HORSE_RIDER_RADIUS, KART_RADIUS, PHYSICS_HZ, PLAYER_HEIGHT, PLAYER_RADIUS, RIVER_BED_Y } from "@jogo/shared/constants";
+import { EAST_LAND, RIVER_MAX_X, RIVER_MIN_X, WEST_LAND, WORLD_BOUNDS, type LandBounds } from "@jogo/shared/land";
 import type { Vec3 } from "@jogo/shared/protocol";
 
 /** Distância do centro da cápsula até os pés. */
@@ -38,23 +39,35 @@ export class Physics {
     this.createWalls();
   }
 
+  /** Os dois terrenos com o topo em y = 0 e, entre eles, o fundo do rio, mais baixo. */
   private createGround(): void {
-    const desc = RAPIER.ColliderDesc.cuboid(WORLD_HALF, 0.5, WORLD_HALF).setTranslation(0, -0.5, 0);
-    this.world.createCollider(desc);
+    const slab = (b: Readonly<LandBounds>, top: number) => {
+      const hx = (b.maxX - b.minX) / 2;
+      const hz = (b.maxZ - b.minZ) / 2;
+      const desc = RAPIER.ColliderDesc.cuboid(hx, 0.5, hz).setTranslation(b.minX + hx, top - 0.5, b.minZ + hz);
+      this.world.createCollider(desc);
+    };
+    slab(WEST_LAND, 0);
+    slab(EAST_LAND, 0);
+    slab({ minX: RIVER_MIN_X, maxX: RIVER_MAX_X, minZ: WORLD_BOUNDS.minZ, maxZ: WORLD_BOUNDS.maxZ }, RIVER_BED_Y);
   }
 
   private createWalls(): void {
     const h = WALL_HEIGHT / 2;
     const t = WALL_THICKNESS / 2;
-    const edge = WORLD_HALF + t;
+    const { minX, maxX, minZ, maxZ } = WORLD_BOUNDS;
+    const cx = (minX + maxX) / 2;
+    const cz = (minZ + maxZ) / 2;
+    const hx = (maxX - minX) / 2 + WALL_THICKNESS;
+    const hz = (maxZ - minZ) / 2 + WALL_THICKNESS;
     const walls: [number, number, number, number][] = [
-      [edge, 0, t, WORLD_HALF + WALL_THICKNESS],
-      [-edge, 0, t, WORLD_HALF + WALL_THICKNESS],
-      [0, edge, WORLD_HALF + WALL_THICKNESS, t],
-      [0, -edge, WORLD_HALF + WALL_THICKNESS, t],
+      [maxX + t, cz, t, hz],
+      [minX - t, cz, t, hz],
+      [cx, maxZ + t, hx, t],
+      [cx, minZ - t, hx, t],
     ];
-    for (const [x, z, hx, hz] of walls) {
-      this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, h, hz).setTranslation(x, h, z));
+    for (const [x, z, wx, wz] of walls) {
+      this.world.createCollider(RAPIER.ColliderDesc.cuboid(wx, h, wz).setTranslation(x, RIVER_BED_Y + h, z));
     }
   }
 
@@ -105,6 +118,12 @@ export class Physics {
     const desc = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z)
       .setTranslation(x, half.y, z)
       .setRotation({ x: 0, y: Math.sin(rotationY / 2), z: 0, w: Math.cos(rotationY / 2) });
+    return this.world.createCollider(desc);
+  }
+
+  /** Caixa fixa em qualquer posição e rotação (ex.: as rampas da ponte, inclinadas). */
+  createFixedBox(center: Vec3, half: Vec3, rotation: { x: number; y: number; z: number; w: number }): RAPIER.Collider {
+    const desc = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setTranslation(center.x, center.y, center.z).setRotation(rotation);
     return this.world.createCollider(desc);
   }
 

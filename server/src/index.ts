@@ -10,7 +10,8 @@ import { ShootingGallery, type ShootingUpdate } from "./ShootingGallery.js";
 import { serveStatic } from "./static.js";
 import { bindHorseEvents, Stable } from "./Stable.js";
 import { Cheats } from "./Cheats.js";
-import { parseBuyOutfit, parseBuyTool, parseChopTree, parseKartBump, parseSellWood, parseFeedAnimal, parseJoin, parseShootingShot, parseState, parseTrade, RateLimiter } from "./validation.js";
+import { Farm } from "./farm/Farm.js";
+import { parseBuyOutfit, parseBuyTool, parseChopTree, parseFarmTalk, parseKartBump, parseSellWood, parseFeedAnimal, parseJoin, parseShootingShot, parseState, parseTrade, RateLimiter } from "./validation.js";
 import { generateWorld } from "./World.js";
 
 const port = Number(process.env.PORT) || SERVER_PORT;
@@ -25,6 +26,8 @@ const shootingGallery = new ShootingGallery(shootingBooth, room);
 const forest = new Forest(trees, room);
 const stable = new Stable(animals, room);
 const cheats = new Cheats(room, clothingShop.position);
+// Os moradores e os bichos das fazendas, na outra margem do rio.
+const farm = new Farm(trees, (actorId, emoji) => io.to("game").emit("farmReaction", { actorId, emoji }));
 const kartRace = new KartRace(kartTrack, room, {
   broadcast: (msg) => io.to("game").emit("kartRace", msg),
   money: (id, amount) => io.to(id).emit("money", { amount }),
@@ -69,6 +72,7 @@ io.on("connection", (socket) => {
   const kartLimiter = new RateLimiter(4, 6);
   const bumpLimiter = new RateLimiter(10, 10);
   const horseLimiter = new RateLimiter(5, 5);
+  const talkLimiter = new RateLimiter(3, 5);
 
   /** Manda ao jogador o estado do Tiro ao Alvo (e o dinheiro, se mudou); no fim, avisa todos. */
   const sendShooting = ({ state, money }: ShootingUpdate): void => {
@@ -105,6 +109,7 @@ io.on("connection", (socket) => {
       lumberMill: lumberMill.toData(),
       kartTrack: kartTrack.toData(),
       kartRace: kartRace.message(),
+      farm: farm.snapshot(),
     });
     socket.to("game").emit("playerJoined", { player: result.player });
     io.emit("lobby", lobbyMessage());
@@ -246,6 +251,13 @@ io.on("connection", (socket) => {
     fred.onHit(hit);
   });
 
+  socket.on("farmTalk", (raw: unknown) => {
+    if (!room.has(socket.id) || !talkLimiter.allow()) return;
+    const msg = parseFarmTalk(raw);
+    const position = room.positionOf(socket.id);
+    if (msg && position) farm.talk(msg.npcId, position);
+  });
+
   if (isDev) {
     socket.on("debugFred", (raw: unknown) => {
       if (typeof raw === "object" && raw !== null && "enabled" in raw && typeof raw.enabled === "boolean") {
@@ -280,10 +292,12 @@ setInterval(() => {
   }
   kartRace.update();
   fred.update(TICK_DT);
+  farm.update(TICK_DT);
   if (room.playerCount === 0) return;
   io.to("game").emit("snapshot", {
     players: room.snapshots(),
     animals: animals.map(a => a.snapshot()),
+    farm: farm.snapshot(),
     t: Date.now(),
   });
 }, 1000 / TICK_RATE);

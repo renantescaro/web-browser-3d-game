@@ -2,6 +2,7 @@
 import "./style.css";
 import { AnimalModels } from "./entities/AnimalModels";
 import { BushModels } from "./entities/bushes/BushModels";
+import { FarmModels } from "./entities/farm/FarmModels";
 import { TreeModels } from "./entities/trees/TreeModels";
 import { Game } from "./game/Game";
 import { Music } from "./game/Music";
@@ -14,7 +15,7 @@ if (!app) throw new Error("Elemento #app não encontrado");
 const container = app;
 
 // Carrega o WASM do Rapier e os modelos (animais e árvores) enquanto o jogador preenche o formulário.
-const assetsReady = Promise.all([Physics.init(), AnimalModels.load(), TreeModels.load(), BushModels.load()]);
+const assetsReady = Promise.all([Physics.init(), AnimalModels.load(), TreeModels.load(), BushModels.load(), FarmModels.load()]);
 const network = new Network();
 // Criada já na tela de entrada para destravar o áudio no primeiro clique/tecla.
 const music = new Music();
