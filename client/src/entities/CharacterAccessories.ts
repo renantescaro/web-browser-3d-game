@@ -1,6 +1,7 @@
-// Acessórios opcionais da aparência de um personagem (chapéu, avental, colete, gravata-borboleta, bigode).
+// Acessórios opcionais da aparência de um personagem (cabelo, chapéu, saia, avental, colete,
+// gravata-borboleta, bigode).
 import * as THREE from "three";
-import type { CharacterAppearance, HatStyle } from "@jogo/shared/protocol";
+import type { CharacterAppearance, HairStyle, HatStyle } from "@jogo/shared/protocol";
 
 /** Fábricas do `Character`, que registram os recursos para o dispose(). */
 export interface AccessoryKit {
@@ -47,6 +48,28 @@ const HATS: Record<HatStyle, (kit: AccessoryKit, mat: THREE.Material, head: THRE
   },
 };
 
+const HAIR: Record<HairStyle, (kit: AccessoryKit, mat: THREE.Material, head: THREE.Object3D) => void> = {
+  // Calota no alto da cabeça e, dos lados e atrás, descendo até a nuca; o rosto (+Z) fica livre.
+  // (Na SphereGeometry, o ângulo phi = π/2 é a frente, +Z.)
+  short: (kit, mat, head) => {
+    const r = HEAD_RADIUS + 0.012;
+    kit.mesh(new THREE.SphereGeometry(r, 18, 5, 0, Math.PI * 2, 0, Math.PI * 0.3), mat, head);
+    const faceGap = Math.PI * 0.6;
+    const sides = new THREE.SphereGeometry(r, 18, 10, Math.PI / 2 + faceGap / 2, Math.PI * 2 - faceGap, 0, Math.PI * 0.62);
+    const back = kit.mesh(sides, mat, head);
+    (back.material as THREE.Material).side = THREE.DoubleSide;
+  },
+  // Cabelo preso: a mesma calota e um coque atrás, no alto da nuca.
+  bun: (kit, mat, head) => {
+    HAIR.short(kit, mat, head);
+    const bun = kit.mesh(new THREE.SphereGeometry(0.075, 14, 10), mat, head);
+    bun.position.set(0, 0.07, -HEAD_RADIUS - 0.02);
+  },
+};
+
+/** Saia: tronco de cone da cintura até perto dos joelhos, aberto embaixo. */
+const SKIRT = { top: 1.0, bottom: 0.42, topRadius: 0.25, bottomRadius: 0.36 } as const;
+
 /** Monta os acessórios pedidos em `appearance` na cabeça e no corpo. */
 export function buildAccessories(
   appearance: CharacterAppearance,
@@ -54,7 +77,16 @@ export function buildAccessories(
   head: THREE.Object3D,
   body: THREE.Object3D,
 ): void {
+  if (appearance.hair) HAIR[appearance.hair.style](kit, kit.material(appearance.hair.color), head);
   if (appearance.hat) HATS[appearance.hat.style](kit, kit.material(appearance.hat.color), head);
+
+  if (appearance.skirtColor) {
+    const height = SKIRT.top - SKIRT.bottom;
+    const mat = kit.material(appearance.skirtColor);
+    mat.side = THREE.DoubleSide;
+    const skirt = kit.mesh(new THREE.CylinderGeometry(SKIRT.topRadius, SKIRT.bottomRadius, height, 20, 1, true), mat, body);
+    skirt.position.y = SKIRT.bottom + height / 2;
+  }
 
   if (appearance.apronColor) {
     // Na frente do tronco (cápsula de raio 0,23 centrada em y = 1,2), da cintura ao peito.

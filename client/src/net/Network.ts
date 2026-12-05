@@ -5,6 +5,7 @@ import type { Inventory } from "@jogo/shared/inventory";
 import type { Outfit, OutfitItemId } from "@jogo/shared/outfits";
 import type { ToolId } from "@jogo/shared/tools";
 import type {
+  FarmNpcId,
   ClientToServerEvents,
   JoinMessage,
   ReactionId,
@@ -79,6 +80,11 @@ export class Network {
   /** O kart bateu em `targetId`; o servidor confere e empurra o alvo. */
   kartBump(targetId: string): void {
     if (this.socket.connected) this.socket.emit("kartBump", { targetId });
+  }
+
+  /** Puxa conversa com um morador das fazendas: o servidor faz ele parar e olhar para o jogador. */
+  farmTalk(npcId: FarmNpcId): void {
+    if (this.socket.connected) this.socket.emit("farmTalk", { npcId });
   }
 
   /** Vende madeira ao Brenno; o servidor confere e responde com `money` e `inventory`. */

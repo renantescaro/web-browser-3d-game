@@ -1,6 +1,18 @@
-// O mapa, sorteado uma vez quando o servidor inicia: animais, praça, barracas, kartódromo, árvores,
-// grama, arbustos e a rede de caminhos do Fred. A ordem importa: cada parte evita as anteriores.
-import { GRASS_SQUARE_MARGIN, SQUARE_RADIUS, SQUARE_TREE_CLEARANCE } from "@jogo/shared/constants";
+// O mapa, sorteado uma vez quando o servidor inicia: animais, praça, barracas, kartódromo, árvores (nas
+// duas margens do rio), grama, arbustos e a rede de caminhos do Fred. O rio, a ponte e o caminho de terra
+// são fixos (shared/land.ts). A ordem importa: cada parte evita as anteriores.
+import {
+  BUSH_COUNT,
+  EAST_BUSH_COUNT,
+  EAST_TREE_COUNT,
+  GRASS_SQUARE_MARGIN,
+  SQUARE_RADIUS,
+  SQUARE_TREE_CLEARANCE,
+  TREE_COUNT,
+  TREE_SPAWN_CLEAR_RADIUS,
+} from "@jogo/shared/constants";
+import { farmClearAreas } from "@jogo/shared/farms";
+import { bridgeClearAreas, dirtPathClearAreas, EAST_LAND, WEST_LAND } from "@jogo/shared/land";
 import type { GrassData } from "@jogo/shared/protocol";
 import { generateAnimals } from "./Animals.js";
 import { FredNav, type StallInfo } from "./bot/FredNav.js";
@@ -14,6 +26,12 @@ import { ShootingBooth } from "./ShootingBooth.js";
 import { generateSquare } from "./Square.js";
 import { ToolShop } from "./ToolShop.js";
 import { generateTrees } from "./Trees.js";
+
+/** Raio livre em volta das cabeceiras da ponte (m). */
+const BRIDGE_CLEAR_RADIUS = 7;
+/** Folga das árvores e dos arbustos até a beira do caminho de terra (m): a grama fica dos lados. */
+const PATH_TREE_MARGIN = 5;
+const PATH_BUSH_MARGIN = 2.5;
 
 export function generateWorld() {
   const animals = generateAnimals();
@@ -48,17 +66,35 @@ export function generateWorld() {
   const stallAreas = stalls.map((s) => s.area);
   const center = { x: square.position.x, z: square.position.z };
 
+  // As cabeceiras da ponte e (na outra margem) o caminho de terra ficam livres de árvores e arbustos.
+  const bridgeEnds = bridgeClearAreas(BRIDGE_CLEAR_RADIUS);
+  const pathAreas = dirtPathClearAreas(PATH_TREE_MARGIN);
+  // As casas das fazendas, os quintais e o curral também.
+  const farmAreas = farmClearAreas();
   const trees = generateTrees([
-    ...kartTrack.clearAreas(),
-    { ...center, radius: SQUARE_RADIUS + SQUARE_TREE_CLEARANCE },
-    ...stallAreas,
+    {
+      bounds: WEST_LAND,
+      count: TREE_COUNT,
+      blocked: [
+        { x: 0, z: 0, radius: TREE_SPAWN_CLEAR_RADIUS },
+        ...kartTrack.clearAreas(),
+        { ...center, radius: SQUARE_RADIUS + SQUARE_TREE_CLEARANCE },
+        ...stallAreas,
+        ...bridgeEnds,
+      ],
+    },
+    { bounds: EAST_LAND, count: EAST_TREE_COUNT, blocked: [...bridgeEnds, ...pathAreas, ...farmAreas] },
   ]);
-  // A grama é gerada no cliente; o servidor só sorteia a semente e diz onde ela não nasce.
+  // A grama é gerada no cliente; o servidor só sorteia a semente e diz onde ela não nasce (o rio, a ponte
+  // e o caminho de terra são fixos: o cliente já sabe deles).
   const grass: GrassData = {
     seed: Math.floor(Math.random() * 2 ** 31),
     clearAreas: [...kartTrack.grassClearAreas(), { ...center, radius: SQUARE_RADIUS + GRASS_SQUARE_MARGIN }, ...stallAreas],
   };
-  const bushes = generateBushes(trees, grass.clearAreas);
+  const bushes = generateBushes(trees, [
+    { bounds: WEST_LAND, count: BUSH_COUNT, blocked: [...grass.clearAreas, ...bridgeEnds] },
+    { bounds: EAST_LAND, count: EAST_BUSH_COUNT, blocked: [...bridgeEnds, ...dirtPathClearAreas(PATH_BUSH_MARGIN), ...farmAreas] },
+  ]);
   const fredNav = new FredNav(square, stalls, trees, kartTrack.path);
 
   return { animals, square, room, merchant, shootingBooth, clothingShop, toolShop, lumberMill, kartTrack, trees, grass, bushes, fredNav };

@@ -9,6 +9,8 @@ import type { AnimalDebugInfo, AnimalsManager } from "./AnimalsManager";
 import type { HorseDebugInfo } from "./HorseController";
 import type { ChoppingDebugInfo } from "./ChoppingController";
 import type { ClothingDebugInfo } from "./ClothingController";
+import type { FarmActorDebug } from "./farm/FarmActors";
+import type { FarmTalkDebugInfo } from "./farm/FarmTalkController";
 import type { FishingDebugInfo } from "./FishingController";
 import type { Interactions } from "./Interactions";
 import type { KartDebugInfo } from "./KartController";
@@ -51,6 +53,8 @@ export interface DebugApi {
   inventory: () => Inventory;
   /** Minigame de cortar árvore. */
   chopping: () => ChoppingDebugInfo;
+  /** Fazendas: onde estão os moradores e os bichos (como desenhados) e a conversa aberta. */
+  farm: () => { npcs: FarmActorDebug[]; animals: FarmActorDebug[]; talk: FarmTalkDebugInfo };
   /** Reconecta reenviando este progresso no `join` (o servidor valida), como depois de uma queda. */
   rejoin: (progress: { money?: number; inventory?: Inventory }) => void;
   /**
@@ -101,6 +105,7 @@ export function createDebugApi(g: DebugSources): DebugApi {
     horse: () => g.interactions.horse.debugInfo(),
     inventory: () => ({ ...g.interactions.inventory.current }),
     chopping: () => g.interactions.chopping.debugInfo(),
+    farm: () => ({ ...g.scenery.farm.debugInfo(), talk: g.interactions.farmTalk.debugInfo() }),
     rejoin: (progress) => g.network.rejoin(progress),
     teleport: (x, z) => g.local.placeAt(x, z),
     aimAt: (x, y, z) => {

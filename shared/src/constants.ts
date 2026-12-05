@@ -32,6 +32,51 @@ export type PlayerColor = (typeof PLAYER_COLORS)[number];
 export const WORLD_SIZE = 200;
 export const WORLD_HALF = WORLD_SIZE / 2;
 
+// --- Rio, ponte e a outra margem (geometria em land.ts) ---
+// O mapa é o terreno da praça (WORLD_SIZE x WORLD_SIZE, centrado na origem), o rio no lado +X e,
+// do outro lado dele, mais um terreno do mesmo tamanho.
+/** Largura do rio (m), de margem a margem. */
+export const RIVER_WIDTH = 14;
+/** Altura do fundo do rio (m): dá para sair pulando (o pulo alcança ~1,4 m). */
+export const RIVER_BED_Y = -1.2;
+/** Altura da superfície da água (m); a água não é sólida. */
+export const RIVER_WATER_Y = -0.45;
+/** Onde a ponte cruza o rio (z) e a largura do piso dela (m). */
+export const BRIDGE_Z = 0;
+export const BRIDGE_WIDTH = 4;
+/** Quanto a ponte avança sobre cada margem (m). */
+export const BRIDGE_OVERHANG = 3;
+/** Comprimento de cada rampa (m) e altura do meio da ponte acima do chão (m). */
+export const BRIDGE_RAMP_LENGTH = 5;
+export const BRIDGE_RISE = 0.6;
+/** Caminho de terra que começa no fim da ponte: largura, comprimento e quanto ele serpenteia (m). */
+export const DIRT_PATH_WIDTH = 3.2;
+export const DIRT_PATH_LENGTH = 110;
+export const DIRT_PATH_SWAY = 7;
+/** Clareira de terra onde o caminho termina (raio, m). */
+export const DIRT_PATH_CLEARING_RADIUS = 7;
+/** Faixa (m) dos dois lados do caminho com a grama mais cheia. */
+export const DIRT_PATH_GRASS_BAND = 5;
+// --- Fazendas (a outra margem; layout em farms.ts) ---
+/** Velocidade (m/s) de cada morador: o Chico, com quase 80 anos, anda devagar. */
+export const CHICO_WALK_SPEED = 0.8;
+export const CLEITINHO_WALK_SPEED = 2.1;
+export const BENEDITA_WALK_SPEED = 1.3;
+/** Velocidade (m/s) dos bichos do curral e máxima dos cachorros correndo atrás do Cleitinho. */
+export const FARM_PEN_ANIMAL_SPEED = 0.9;
+export const FARM_DOG_MAX_SPEED = 4.5;
+/** Para conversar: o jogador perto (m) e de frente (cone, graus) para o morador. */
+export const FARM_TALK_RANGE = 2.8;
+export const FARM_TALK_FACING_DEG = 100;
+/** Quanto tempo (ms) o morador fica parado, olhando para quem puxou conversa. */
+export const FARM_TALK_PAUSE_MS = 7000;
+/** Quantos pontos soltos pelo campo o Cleitinho pode visitar (sorteados ao iniciar). */
+export const FARM_FIELD_SPOTS = 24;
+
+/** Árvores e arbustos da outra margem (o terreno da praça usa TREE_COUNT e BUSH_COUNT). */
+export const EAST_TREE_COUNT = 40;
+export const EAST_BUSH_COUNT = 90;
+
 // --- Física / movimento ---
 export const PHYSICS_HZ = 60;
 export const GRAVITY = -25;

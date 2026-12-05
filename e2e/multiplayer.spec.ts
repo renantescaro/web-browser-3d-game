@@ -42,7 +42,9 @@ import {
   WOOD_SELL_COOLDOWN_MS,
   WOOD_SELL_PRICE,
   WORLD_HALF,
+  EAST_TREE_COUNT,
 } from "@jogo/shared/constants";
+import { isInRiver, WORLD_BOUNDS } from "@jogo/shared/land";
 import { ITEMS } from "@jogo/shared/items";
 import { OUTFIT_ITEMS, type Outfit } from "@jogo/shared/outfits";
 import { INVENTORY_ITEMS, INVENTORY_SLOTS, type Inventory } from "@jogo/shared/inventory";
@@ -389,9 +391,13 @@ test("todos veem as mesmas árvores, dentro do mapa e com tamanho limitado", asy
   const treesOf = (page: Page) => page.evaluate(() => window.__jogo?.trees() ?? []);
 
   const trees = await treesOf(ana);
-  expect(trees).toHaveLength(TREE_COUNT);
+  // As duas margens do rio: as da praça e as da outra margem, nunca dentro do rio.
+  expect(trees.filter((t) => t.x < WORLD_HALF)).toHaveLength(TREE_COUNT);
+  expect(trees).toHaveLength(TREE_COUNT + EAST_TREE_COUNT);
   for (const t of trees) {
-    expect(Math.abs(t.x)).toBeLessThan(WORLD_HALF);
+    expect(t.x).toBeGreaterThan(WORLD_BOUNDS.minX);
+    expect(t.x).toBeLessThan(WORLD_BOUNDS.maxX);
+    expect(isInRiver(t.x)).toBe(false);
     expect(Math.abs(t.z)).toBeLessThan(WORLD_HALF);
     expect(t.scale).toBeGreaterThanOrEqual(TREE_MIN_SCALE);
     expect(t.scale).toBeLessThanOrEqual(TREE_MAX_SCALE);
@@ -998,7 +1004,7 @@ test("cortar árvore: precisa de machado e espaço, vira toco para todos e a mad
   const noAxe = await FishBot.join("Sem Machado", PLAYER_COLORS[6], 0, 0);
   let choppedId = "";
   try {
-    expect(lumberjack.trees).toHaveLength(TREE_COUNT);
+    expect(lumberjack.trees).toHaveLength(TREE_COUNT + EAST_TREE_COUNT);
     // O servidor pode estar rodando desde outros testes: escolhe uma árvore ainda em pé.
     const tree = lumberjack.trees.find((t) => !t.chopped)!;
     choppedId = tree.id;

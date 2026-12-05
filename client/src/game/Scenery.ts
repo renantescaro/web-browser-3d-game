@@ -1,9 +1,10 @@
 // O cenário que o servidor manda no `welcome`: árvores, grama, arbustos, praça, comerciante, Tiro ao Alvo,
-// loja de roupas, loja de ferramentas, madeireira e kartódromo. Monta tudo de uma vez e recarrega ao reconectar.
+// loja de roupas, loja de ferramentas, madeireira, kartódromo e as fazendas. Monta tudo de uma vez e recarrega ao reconectar.
 import type * as THREE from "three";
 import type { WelcomeMessage } from "@jogo/shared/protocol";
 import { BushesManager } from "./BushesManager";
 import { ClothingShopManager } from "./ClothingShopManager";
+import { FarmManager } from "./farm/FarmManager";
 import { GrassManager } from "./GrassManager";
 import { KartTrackManager } from "./KartTrackManager";
 import { LumberMillManager } from "./LumberMillManager";
@@ -25,6 +26,7 @@ export class Scenery {
   readonly toolShop: ToolShopManager;
   readonly lumberMill: LumberMillManager;
   readonly kartTrack: KartTrackManager;
+  readonly farm: FarmManager;
 
   constructor(physics: Physics, scene: THREE.Scene) {
     this.trees = new TreesManager(physics, scene);
@@ -37,6 +39,7 @@ export class Scenery {
     this.toolShop = new ToolShopManager(physics, scene);
     this.lumberMill = new LumberMillManager(physics, scene);
     this.kartTrack = new KartTrackManager(physics, scene);
+    this.farm = new FarmManager(physics, scene);
   }
 
   /** Substitui o cenário atual (no reconectar, o servidor pode ter reiniciado). */
@@ -51,6 +54,7 @@ export class Scenery {
     this.toolShop.load(welcome.toolShop);
     this.lumberMill.load(welcome.lumberMill);
     this.kartTrack.load(welcome.kartTrack);
+    this.farm.load(welcome.farm);
   }
 
   /** Animações decorativas: árvores e grama balançando, peixes, NPCs e patos. */
@@ -65,6 +69,7 @@ export class Scenery {
     this.toolShop.update(dt);
     this.lumberMill.update(dt);
     this.kartTrack.update(dt);
+    this.farm.update(dt);
   }
 
   clear(): void {
@@ -78,5 +83,6 @@ export class Scenery {
     this.toolShop.clear();
     this.lumberMill.clear();
     this.kartTrack.clear();
+    this.farm.clear();
   }
 }

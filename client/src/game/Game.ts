@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { PHYSICS_HZ, REACTIONS, TICK_RATE } from "@jogo/shared/constants";
 import type {
   AnimalFedMessage,
+  FarmReactionMessage,
   InventoryMessage,
   HitMessage,
   JoinMessage,
@@ -28,6 +29,7 @@ import { createDebugApi } from "./DebugApi";
 import { Input } from "./Input";
 import { Interactions } from "./Interactions";
 import type { Music } from "./Music";
+import { Landscape } from "./Landscape";
 import { Physics } from "./Physics";
 import { AnimalsManager } from "./AnimalsManager";
 import { RemotePlayers } from "./RemotePlayers";
@@ -47,6 +49,7 @@ export class Game {
 
   private readonly world: World;
   private readonly physics: Physics;
+  private readonly landscape: Landscape;
   private readonly input: Input;
   private readonly camera: ThirdPersonCamera;
   private readonly hud: Hud;
@@ -73,6 +76,7 @@ export class Game {
     this.selfId = welcome.selfId;
     this.world = new World(container);
     this.physics = new Physics();
+    this.landscape = new Landscape(this.physics, this.world.scene);
 
     const self = welcome.players.find((p) => p.id === welcome.selfId);
     const spawn = self?.position ?? { x: 0, y: 0, z: 0 };
@@ -126,6 +130,7 @@ export class Game {
       trees: this.scenery.trees,
       lumberMill: this.scenery.lumberMill,
       kartTrack: this.scenery.kartTrack,
+      farm: this.scenery.farm,
       selfId: () => this.selfId,
       remoteIdOf: (handle) => this.remotes.idOfCollider(handle),
     });
@@ -160,6 +165,7 @@ export class Game {
     listen("playerJoined", this.onPlayerJoined);
     listen("playerLeft", this.onPlayerLeft);
     listen("snapshot", this.onSnapshot);
+    listen("farmReaction", this.onFarmReaction);
     listen("hit", this.onHit);
     listen("lobby", this.onLobby);
     listen("reaction", this.onReaction);
@@ -198,7 +204,10 @@ export class Game {
   private readonly onSnapshot = (msg: SnapshotMessage): void => {
     this.remotes.applySnapshot(msg);
     this.animalsManager.applySnapshot(msg.animals);
+    this.scenery.farm.applySnapshot(msg.farm);
   };
+  private readonly onFarmReaction = ({ actorId, emoji }: FarmReactionMessage): void =>
+    this.scenery.farm.playReaction(actorId, emoji);
   private readonly onInventory = ({ inventory }: InventoryMessage): void => this.interactions.inventory.set(inventory);
   private readonly onTreeChopped = ({ treeId }: TreeChoppedMessage): void => this.scenery.trees.chop(treeId);
   private readonly onWoodSold = (): void => this.scenery.lumberMill.playPurchase();
@@ -260,6 +269,7 @@ export class Game {
     // 2) Remotos, peixes e física em passo fixo (os animais vêm depois do jogador, no passo 3)
     this.remotes.update(time, dt);
     this.scenery.update(dt, this.local.renderPosition);
+    this.landscape.update(dt);
     this.accumulator += dt;
     let steps = 0;
     while (this.accumulator >= FIXED_DT && steps < MAX_STEPS_PER_FRAME) {
@@ -300,6 +310,7 @@ export class Game {
     this.remotes.clear();
     this.animalsManager.dispose();
     this.scenery.clear();
+    this.landscape.dispose();
     this.local.dispose();
     this.physics.dispose();
     this.hud.dispose();

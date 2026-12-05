@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { WORLD_HALF } from "@jogo/shared/constants";
+import { DIRT_PATH_GRASS_BAND, DIRT_PATH_WIDTH } from "@jogo/shared/constants";
+import { insideFarmHouse } from "@jogo/shared/farms";
+import { distanceToDirtPath, EAST_LAND, isInRiver, isOnBridge, isOnDirtPath, WORLD_BOUNDS } from "@jogo/shared/land";
 import type { ClearArea, GrassData, TreeData } from "@jogo/shared/protocol";
 import { GrassField, type GrassTuft } from "../entities/grass/GrassField";
 import { isTouchDevice } from "./TouchControls";
@@ -16,6 +18,10 @@ const PATCH_SIZE = 14;
 const CHUNK_SIZE = 25;
 /** Chance mínima de um ponto ter grama (fora das manchas a grama fica rala, não some). */
 const MIN_DENSITY = 0.2;
+/** Chance mínima nas faixas dos dois lados do caminho de terra: grama cheia margeando o caminho. */
+const PATH_SIDE_DENSITY = 0.9;
+/** Folga (m) do rio, da ponte e do caminho, para os tufos não invadirem a água nem a terra. */
+const LAND_MARGIN = 0.3;
 /** Folga em volta do tronco das árvores (m, já multiplicada pela escala da árvore). */
 const TRUNK_CLEARANCE = 0.55;
 /** Escala dos tufos: mais altos no meio das manchas. */
@@ -53,7 +59,11 @@ function valueNoise(seed: number): (x: number, z: number) => number {
   };
 }
 
-/** Monta a grama do `welcome`: tufos em manchas por todo o mapa, fora das áreas livres e dos troncos. */
+/**
+ * Monta a grama do `welcome`: tufos em manchas pelas duas margens do rio, fora das áreas livres e dos
+ * troncos, do rio, da ponte, do caminho de terra e das casas das fazendas (mais cheia dos dois
+ * lados do caminho).
+ */
 export class GrassManager {
   private field: GrassField | null = null;
 
@@ -77,10 +87,12 @@ export class GrassManager {
     const noise = valueNoise(data.seed);
     const blocked = [...data.clearAreas, ...trunks];
     const step = isTouchDevice() ? TOUCH_STEP : STEP;
-    const perSide = Math.ceil((WORLD_HALF * 2) / CHUNK_SIZE);
-    const chunks: GrassTuft[][] = Array.from({ length: perSide * perSide }, () => []);
-    for (let gx = -WORLD_HALF; gx < WORLD_HALF; gx += step) {
-      for (let gz = -WORLD_HALF; gz < WORLD_HALF; gz += step) {
+    const { minX, maxX, minZ, maxZ } = WORLD_BOUNDS;
+    const chunksX = Math.ceil((maxX - minX) / CHUNK_SIZE);
+    const chunksZ = Math.ceil((maxZ - minZ) / CHUNK_SIZE);
+    const chunks: GrassTuft[][] = Array.from({ length: chunksX * chunksZ }, () => []);
+    for (let gx = minX; gx < maxX; gx += step) {
+      for (let gz = minZ; gz < maxZ; gz += step) {
         // Sorteia sempre os mesmos números por ponto, para a grama não depender do que foi descartado.
         const x = gx + random() * step;
         const z = gz + random() * step;
@@ -89,12 +101,17 @@ export class GrassManager {
         const jitter = random();
         const shade = random();
         const patch = noise(x / PATCH_SIZE, z / PATCH_SIZE) * 0.7 + noise(x / (PATCH_SIZE / 3), z / (PATCH_SIZE / 3)) * 0.3;
-        const density = Math.max(MIN_DENSITY, THREE.MathUtils.smoothstep(patch, 0.35, 0.7));
+        let density = Math.max(MIN_DENSITY, THREE.MathUtils.smoothstep(patch, 0.35, 0.7));
+        if (x > EAST_LAND.minX && distanceToDirtPath(x, z) < DIRT_PATH_WIDTH / 2 + DIRT_PATH_GRASS_BAND) {
+          density = Math.max(density, PATH_SIDE_DENSITY);
+        }
         if (chance > density) continue;
+        if (isInRiver(x - LAND_MARGIN) || isInRiver(x + LAND_MARGIN) || isOnBridge(x, z, LAND_MARGIN)) continue;
+        if (x > EAST_LAND.minX && (isOnDirtPath(x, z, LAND_MARGIN) || insideFarmHouse(x, z, LAND_MARGIN))) continue;
         if (blocked.some((b) => (b.x - x) ** 2 + (b.z - z) ** 2 < b.radius ** 2)) continue;
-        const cx = Math.min(perSide - 1, Math.floor((x + WORLD_HALF) / CHUNK_SIZE));
-        const cz = Math.min(perSide - 1, Math.floor((z + WORLD_HALF) / CHUNK_SIZE));
-        chunks[cz * perSide + cx]!.push({
+        const cx = Math.min(chunksX - 1, Math.floor((x - minX) / CHUNK_SIZE));
+        const cz = Math.min(chunksZ - 1, Math.floor((z - minZ) / CHUNK_SIZE));
+        chunks[cz * chunksX + cx]!.push({
           x,
           z,
           rotationY,

@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { REACTION_DURATION_MS } from "@jogo/shared/constants";
 import type { AnimalType } from "@jogo/shared/protocol";
 import { AnimalModels } from "./AnimalModels";
+import { EmojiBubble } from "./EmojiBubble";
 import { TOOL_MODELS } from "./tools/toolModels";
 import { WornItem } from "./wearables/WornItem";
 
@@ -34,8 +33,8 @@ export class Animal {
   private readonly idle: THREE.AnimationAction | null;
   private readonly walk: THREE.AnimationAction | null;
   private walkWeight = 0;
-  private heart: { label: CSS2DObject; bubble: HTMLDivElement } | null = null;
-  private heartTimeout: ReturnType<typeof setTimeout> | null = null;
+  /** Coração (ganhou peixe) e outros emojis acima do animal. */
+  private readonly bubble: EmojiBubble;
   /** O modelo (dentro do root): é ele que empina, para o root seguir com a posição e o giro. */
   private readonly model: THREE.Object3D;
   private saddle: WornItem | null = null;
@@ -71,6 +70,8 @@ export class Animal {
       a.time = Math.random() * clip.duration;
       return a;
     };
+    // Medido em coordenadas locais (o root pode estar girado ou longe da origem).
+    this.bubble = new EmojiBubble(this.root, () => new THREE.Box3().setFromObject(this.root).max.y - this.root.position.y + HEART_GAP);
     this.idle = action("idle");
     this.walk = action("walk");
     this.applyWeights();
@@ -124,40 +125,16 @@ export class Animal {
 
   /** Coração que surge acima do animal (ganhou peixe). Usa a mesma animação das reações. */
   playHeart(): void {
-    const heart = this.heart ?? this.createHeart();
-    if (this.heartTimeout !== null) clearTimeout(this.heartTimeout);
-    heart.bubble.classList.remove("reaction-bubble--active");
-    void heart.bubble.offsetWidth; // força reflow para reiniciar a animação
-    heart.bubble.classList.add("reaction-bubble--active");
-    this.heartTimeout = setTimeout(() => {
-      heart.bubble.classList.remove("reaction-bubble--active");
-      this.heartTimeout = null;
-    }, REACTION_DURATION_MS);
+    this.bubble.play("❤️");
   }
 
-  private createHeart(): { label: CSS2DObject; bubble: HTMLDivElement } {
-    // O CSS2DRenderer sobrescreve o transform do wrapper; a animação fica no filho.
-    const wrapper = document.createElement("div");
-    wrapper.className = "reaction-wrapper";
-    const bubble = document.createElement("div");
-    bubble.className = "reaction-bubble";
-    bubble.textContent = "❤️";
-    wrapper.appendChild(bubble);
-    const label = new CSS2DObject(wrapper);
-    // Medido em coordenadas locais (o root pode estar girado ou longe da origem).
-    const top = new THREE.Box3().setFromObject(this.root).max.y - this.root.position.y;
-    label.position.y = top + HEART_GAP;
-    this.root.add(label);
-    this.heart = { label, bubble };
-    return this.heart;
+  /** Um emoji qualquer acima do animal. */
+  playEmoji(emoji: string): void {
+    this.bubble.play(emoji);
   }
 
   dispose(): void {
-    if (this.heartTimeout !== null) clearTimeout(this.heartTimeout);
-    if (this.heart) {
-      this.heart.label.removeFromParent();
-      this.heart.label.element.remove();
-    }
+    this.bubble.dispose();
     this.saddle?.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
